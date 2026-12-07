@@ -40,3 +40,28 @@ console.log('OK');
   assert.equal(s2.assets[0].mortgage, 40000);
 }
 console.log('OK 2');
+// Příklady z české příručky + bankrot + rychlodráha
+{
+  const ev = [{ type: 'cash', amount: 20000 }, { type: 'buy', kind: 'realestate', name: 'Dům 3/2', cost: 70000, down: 9000, mortgage: 61000, cashflow: 300 }];
+  assert.equal(computeState('manager', ev).cashflow, 1970);
+  ev.push({ type: 'buy', kind: 'stock', name: '2BIG', qty: 2, price: 1200, dividend: 10 });
+  assert.equal(computeState('manager', ev).passive, 320);
+  const before = computeState('manager', ev).cash;
+  ev.push({ type: 'sell', assetId: 1, price: 135000 });
+  assert.equal(computeState('manager', ev).cash, before + 74000);
+  // bankrot: záporné cash flow a prázdná kasa
+  const b = [{ type: 'cash', amount: -1210 }, { type: 'cash', amount: 3000 },
+    { type: 'buy', kind: 'realestate', name: 'Špatný byt', cost: 40000, down: 3000, cashflow: -1000 }];
+  assert.equal(computeState('janitor', b).cash, 0);
+  b.push({ type: 'payday' });
+  let s = computeState('janitor', b); assert.ok(s.bankrupt); assert.equal(s.cash, -350);
+  assert.throws(() => computeState('janitor', [...b, { type: 'loan', amount: 1000 }]), /bankrupt/);
+  b.push({ type: 'bankrupt_sell', assetId: 2 });
+  s = computeState('janitor', b); assert.equal(s.cash, 1150); assert.ok(!s.bankrupt);
+  // rychlodráha: charita $100k, mentoring
+  const f = [{ type: 'cash', amount: 5000 }, { type: 'buy', kind: 'business', name: 'Myčka', cost: 5000, down: 5000, cashflow: 1000 }, { type: 'exit' }, { type: 'payday' }];
+  assert.equal(computeState('janitor', f).cash, 1210 + 100000);
+  assert.equal(computeState('janitor', [...f, { type: 'charity' }]).cash, 1210);
+  assert.equal(computeState('janitor', [...f, { type: 'fast_buy', name: 'Kavárna', down: 50000, cashflow: 10000, fee: 50000 }]).cash, 1210);
+}
+console.log('OK 3');

@@ -148,9 +148,9 @@ function finishGame(g, winnerId, winType) {
 // Povolené typy a pole událostí od klienta (nic jiného se neuloží).
 const EVENT_FIELDS = {
   payday: [], baby: [], downsized: [], charity: [], doodad: ['amount', 'note'], cash: ['amount', 'note'],
-  buy: ['kind', 'name', 'qty', 'price', 'cost', 'down', 'mortgage', 'units', 'cashflow'], sell: ['assetId', 'qty', 'price', 'unitPrice'],
+  buy: ['kind', 'name', 'qty', 'price', 'dividend', 'cost', 'down', 'mortgage', 'units', 'cashflow'], sell: ['assetId', 'qty', 'price', 'unitPrice'],
   split: ['name', 'ratio'], loan: ['amount'], repay: ['debt', 'amount'], exit: [],
-  fast_buy: ['name', 'down', 'cashflow'], dream: ['cost'], audit: [], lawsuit: [], divorce: [],
+  fast_buy: ['name', 'down', 'cashflow'], bankrupt_sell: ['assetId'], dream: ['cost'], audit: [], lawsuit: [], divorce: [],
 };
 const cleanEvent = (body) => {
   const fields = EVENT_FIELDS[body.type] || fail(400, 'bad_type');
@@ -296,7 +296,15 @@ route('POST', '/api/games/:id/events', true, ({ user, params, body }) => {
   const g = loadGame(Number(params.id), user);
   const p = loadPlayer(g, Number(body.playerId), user);
   if (body.type === 'payday' && g.banker_id !== user.id) fail(403, 'banker_only');
-  addEvent(g, p, cleanEvent(body), user);
+  const data = cleanEvent(body);
+  if (data.type === 'fast_buy' && body.mentorPlayerId) {
+    // mentoring: $50,000 navíc jde hráči, jehož žeton na políčku už je
+    const mentor = q('SELECT * FROM players WHERE id=? AND game_id=?').get(Number(body.mentorPlayerId), g.id) || fail(400, 'no_player');
+    if (mentor.id === p.id) fail(400, 'no_player');
+    const linkId = crypto.randomBytes(6).toString('hex');
+    addEvents(g, [{ player: p, data: { ...data, fee: 50000, linkId } },
+      { player: mentor, data: { type: 'cash', amount: 50000, note: 'mentoring', linkId } }], user);
+  } else addEvent(g, p, data, user);
   notify(g.room_id);
   return gameView(g.id, user);
 });
@@ -306,9 +314,11 @@ route('POST', '/api/games/:id/undo', true, ({ user, params, body }) => {
   const p = loadPlayer(g, Number(body.playerId), user);
   if (g.status === 'finished' && g.banker_id !== user.id) fail(409, 'finished');
   const last = q('SELECT id, data FROM events WHERE player_id=? ORDER BY id DESC LIMIT 1').get(p.id) || fail(400, 'nothing_to_undo');
-  const jointId = JSON.parse(last.data).jointId;
-  // společný nákup/prodej se vrací u všech spoluvlastníků najednou
-  const rows = jointId
+  const { jointId, linkId } = JSON.parse(last.data);
+  // společný nákup/prodej (a mentoring) se vrací u všech dotčených hráčů najednou
+  const rows = linkId
+    ? q(`SELECT e.id, e.player_id FROM events e JOIN players p ON p.id=e.player_id WHERE p.game_id=? AND json_extract(e.data,'$.linkId')=?`).all(g.id, linkId)
+    : jointId
     ? q(`SELECT e.id, e.player_id FROM events e JOIN players p ON p.id=e.player_id WHERE p.game_id=? AND json_extract(e.data,'$.jointId')=? AND json_extract(e.data,'$.type')=?`)
       .all(g.id, jointId, JSON.parse(last.data).type)
     : [{ id: last.id, player_id: p.id }];

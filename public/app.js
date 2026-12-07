@@ -22,7 +22,7 @@ const T = {
     statement: 'Finanční výkaz', income: 'Příjmy', salary: 'Mzda', taxes: 'Daně', mortgage: 'Hypotéka', school: 'Úvěr na studium', car: 'Auto',
     card: 'Kreditní karty', other: 'Ostatní výdaje', childExp: 'Výdaje na děti', children: 'Děti', bankLoan: 'Bankovní půjčka', assets: 'Aktiva',
     liabilities: 'Pasiva', history: 'Historie', stock: 'Akcie / fond', realestate: 'Nemovitost', business: 'Podnik', kind: 'Druh', name: 'Název',
-    qty: 'Počet kusů', price: 'Cena za kus', cost: 'Cena', down: 'Akontace', monthlyCf: 'Měsíční cash flow', amount: 'Částka', note: 'Poznámka',
+    qty: 'Počet kusů', price: 'Cena za kus', cost: 'Cena', down: 'Akontace', monthlyCf: 'Měsíční cash flow', firedTitle: 'Byl jsi propuštěn!', firedPay: 'Bance jsi zaplatil své celkové výdaje', firedTurns: 'Dvě kola stojíš a nehážeš kostkou.', firedCharity: 'Pokud jsi měl výhodu z charity (dvě kostky), propadá.', firedLeft: 'Zbývá ti hotovost', gotIt: 'Rozumím', dividend: 'Dividenda / úrok na akcii za měsíc', mentor: 'Podnik už vlastní jiný hráč (+ $50,000 za mentoring)', mentorNone: 'Nikdo', bankrupt: 'Bankrot', bankruptNote: 'Na výplatu nebyly peníze. Prodej bance aktiva za polovinu zálohy a splácej dluhy, dokud nebude cash flow kladné. Dvě kola stojíš.', out: 'Ani po prodeji všech aktiv není cash flow kladné: podle pravidel musíš ze hry odejít.', sellBank: 'Bance za ½', fastCharity: 'Charita $100k', amount: 'Částka', note: 'Poznámka',
     ratio: 'Poměr (2 = split 2:1, 0.5 = reverzní)', debt: 'Dluh', confirm: 'Potvrdit', cancel: 'Zrušit', sellPrice: 'Prodejní cena',
     others: 'Spoluhráči', time: 'Čas', you: 'ty', choose: 'Vyber', won: 'Vyhrál(a)!', profession: 'Povolání', mortgageLeft: 'Hypotéka',
     perChild: 'na dítě', wonDream: 'koupil(a) sen', wonCashflow: 'dosáhl(a) cíle +50 000 $', myStats: 'Moje statistiky', installHint: 'Tip: v prohlížeči zvol „Přidat na plochu“ a aplikace se nainstaluje.',
@@ -32,7 +32,7 @@ const T = {
     deleted: 'Místnost smazána', paydayBanker: 'Výplatu posílá bankéř.', track: 'Krysí závod',
     errors: {
       bad_login: 'Špatný e-mail nebo heslo.', email_taken: 'Tento e-mail už je registrovaný.', short_password: 'Heslo musí mít aspoň 8 znaků.',
-      bad_email: 'Neplatný e-mail.', name_required: 'Vyplň jméno.', bad_code: 'Místnost s tímto kódem neexistuje.', no_cash: 'Nemáš dost hotovosti. Vezmi si půjčku.',
+      bad_email: 'Neplatný e-mail.', name_required: 'Vyplň jméno.', bad_code: 'Místnost s tímto kódem neexistuje.', no_cash: 'Nemáš dost hotovosti. Vezmi si půjčku.', bankrupt: 'Jsi v bankrotu: nejdřív prodej aktiva bance a splať dluhy.', not_bankrupt: 'Bance se prodává jen při bankrotu.',
       max_children: 'Maximálně 3 děti.', cannot_exit: 'Pasivní příjem zatím nepřevyšuje výdaje.', loan_1000: 'Půjčky a splátky jen po 1 000 $.',
       no_debt: 'Tento dluh nemáš.', bad_qty: 'Neplatný počet.', not_rat: 'Tohle jde jen v krysím závodě.', not_fast: 'Tohle jde jen na rychlé dráze.',
       finished: 'Hra je dokončená.', no_players: 'Vyber aspoň jednoho hráče.', nothing_to_undo: 'Není co vrátit.', bad_number: 'Zadej číslo.',
@@ -63,7 +63,7 @@ const T = {
     statement: 'Financial statement', income: 'Income', salary: 'Salary', taxes: 'Taxes', mortgage: 'Mortgage', school: 'School loan', car: 'Car',
     card: 'Credit cards', other: 'Other expenses', childExp: 'Child expenses', children: 'Children', bankLoan: 'Bank loan', assets: 'Assets',
     liabilities: 'Liabilities', history: 'History', stock: 'Stock / fund', realestate: 'Real estate', business: 'Business', kind: 'Kind', name: 'Name',
-    qty: 'Shares', price: 'Price per share', cost: 'Cost', down: 'Down payment', monthlyCf: 'Monthly cash flow', amount: 'Amount', note: 'Note',
+    qty: 'Shares', price: 'Price per share', cost: 'Cost', down: 'Down payment', monthlyCf: 'Monthly cash flow', firedTitle: 'You have been downsized!', firedPay: 'You paid the bank your total expenses', firedTurns: 'You lose two turns and do not roll.', firedCharity: 'If you had the charity bonus (two dice), it is cancelled.', firedLeft: 'Cash left', gotIt: 'Got it', dividend: 'Dividend / interest per share per month', mentor: 'Another player already owns it (+ $50,000 mentoring fee)', mentorNone: 'Nobody', bankrupt: 'Bankrupt', bankruptNote: 'You could not pay your payday. Sell assets to the bank for half the down payment and pay off debts until your cash flow is positive. You lose two turns.', out: 'Even after selling all assets your cash flow is negative: by the rules you are out of the game.', sellBank: 'To bank for ½', fastCharity: 'Charity $100k', amount: 'Amount', note: 'Note',
     ratio: 'Ratio (2 = 2:1 split, 0.5 = reverse)', debt: 'Debt', confirm: 'Confirm', cancel: 'Cancel', sellPrice: 'Sale price',
     others: 'Other players', time: 'Time', you: 'you', choose: 'Choose', won: 'Won!', profession: 'Profession', mortgageLeft: 'Mortgage',
     perChild: 'per child', wonDream: 'bought the dream', wonCashflow: 'reached the +$50,000 goal', myStats: 'My statistics', installHint: 'Tip: choose “Add to Home Screen” in your browser to install the app.',
@@ -73,7 +73,7 @@ const T = {
     deleted: 'Room deleted', paydayBanker: 'The banker sends paydays.', track: 'Rat Race',
     errors: {
       bad_login: 'Wrong email or password.', email_taken: 'This email is already registered.', short_password: 'Password needs at least 8 characters.',
-      bad_email: 'Invalid email.', name_required: 'Fill in your name.', bad_code: 'No room with this code.', no_cash: 'Not enough cash. Take a loan.',
+      bad_email: 'Invalid email.', name_required: 'Fill in your name.', bad_code: 'No room with this code.', no_cash: 'Not enough cash. Take a loan.', bankrupt: 'You are bankrupt: sell assets to the bank and pay off debts first.', not_bankrupt: 'Selling to the bank is only for bankruptcy.',
       max_children: 'Maximum 3 children.', cannot_exit: 'Passive income does not exceed expenses yet.', loan_1000: 'Loans and repayments only in $1,000 steps.',
       no_debt: 'You do not have this debt.', bad_qty: 'Invalid quantity.', not_rat: 'Only in the Rat Race.', not_fast: 'Only on the Fast Track.',
       finished: 'The game is finished.', no_players: 'Pick at least one player.', nothing_to_undo: 'Nothing to undo.', bad_number: 'Enter a number.',
@@ -377,12 +377,13 @@ function playerCard(p, g) {
       : `<div class="k-cf"><b>${money(s.fastIncome)}</b><span>${t('cfDayIncome')}</span></div><div class="k-pas"><b>${money(s.goal)}</b><span>${t('goal')}</span></div>`}
       </div>
     </div>
+    ${s.bankrupt ? `<div class="bankrupt"><b>💥 ${t('bankrupt')}</b><p>${s.out ? t('out') : t('bankruptNote')}</p></div>` : ''}
     ${s.canExit && !done ? `<button data-act="exit" class="exit">${t('exit')}</button>` : ''}
     <div class="tiles">
       ${rat ? [paydayTile, tile('buy', '📈', t('buy'), 'green'), tile('doodad', '🛍', t('doodad'), 'pink'), tile('baby', '👶', t('baby'), 'purple'),
         tile('charity', '🤝', t('charity'), 'orange'), tile('downsized', '📉', t('downsized'), 'slate'), tile('loan', '🏦', t('loan'), 'blue'),
         tile('repay', '✅', t('repay'), 'blue'), tile('split', '✂️', t('split'), 'green'), tile('cash', '±', t('cashAdj'), 'slate')].join('')
-      : [paydayTile, tile('fast_buy', '🏢', t('fastBuy'), 'green'), tile('dream', '⭐', t('buyDream'), 'gold'), tile('audit', '🧾', t('audit'), 'slate'),
+      : [paydayTile, tile('fast_buy', '🏢', t('fastBuy'), 'green'), tile('dream', '⭐', t('buyDream'), 'gold'), tile('charity', '🤝', t('fastCharity'), 'orange'), tile('audit', '🧾', t('audit'), 'slate'),
         tile('lawsuit', '⚖️', t('lawsuit'), 'slate'), tile('divorce', '💔', t('divorce'), 'pink')].join('')}
     </div>
     ${!g.isBanker ? `<p class="muted small">${t('paydayBanker')}</p>` : ''}
@@ -396,7 +397,7 @@ function playerCard(p, g) {
       <div><h3 class="bar"><span class="n">2</span>${t('expenses')}</h3>${row(t('taxes'), s.taxes, '', '🧾')}${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.payments[k], '', DEBT_EMOJI[k])).join('')}
         ${row(t('other'), s.other, '', '🛒')}${row(`${t('childExp')} (${s.children} × ${money(s.perChild)})`, s.childExp, '', '👶')}${row(t('bankLoan'), s.bankPay, '', '🏦')}${row(t('expenses'), s.totalExpenses, 'sum', '📤')}</div>
       <div><h3 class="bar"><span class="n">3</span>${t('assets')}</h3>${s.assets.map((a) => `<div class="line"><span><i class="e" aria-hidden="true">${assetEmoji(a)}</i>${esc(a.name)} <small class="muted">${assetInfo(a)}</small></span>
-        ${!done && rat ? `<button class="small" data-act="sell" data-asset="${a.id}">${t('sell')}</button>` : ''}</div>`).join('') || '<p class="muted">—</p>'}
+        ${!done && rat ? `<span class="row">${s.bankrupt ? `<button class="small ghost" data-act="bankrupt_sell" data-asset="${a.id}">${t('sellBank')}</button>` : ''}<button class="small" data-act="sell" data-asset="${a.id}">${t('sell')}</button></span>` : ''}</div>`).join('') || '<p class="muted">—</p>'}
         ${s.fastAssets.map((a) => row(a.name, a.cashflow, '', '🚀')).join('')}</div>
       <div><h3 class="bar"><span class="n">4</span>${t('liabilities')}</h3>${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.debts[k], '', DEBT_EMOJI[k])).join('')}${row(t('bankLoan'), s.bankLoan, '', '🏦')}
         ${s.assets.filter((a) => a.mortgage).map((a) => row(`${t('mortgageLeft')}: ${a.name}`, a.mortgage, '', assetEmoji(a))).join('')}</div>
@@ -408,7 +409,7 @@ const assetEmoji = (a) => a.kind === 'stock' ? '📈' : a.kind === 'business' ? 
 const DEBT_EMOJI = { mortgage: '🏠', school: '🎓', car: '🚗', card: '💳' };
 
 function assetInfo(a) {
-  if (a.kind === 'stock') return `${a.qty} × ${money(a.price)}`;
+  if (a.kind === 'stock') return `${a.qty} × ${money(a.price)}${a.dividend ? `, ${money(a.dividend)}/${lang === 'cs' ? 'akcie' : 'share'}` : ''}`;
   const parts = [`${t('cost')} ${money(a.cost)}`];
   if (a.units) parts.push(`${a.units} ${lang === 'cs' ? 'jed.' : 'units'}`);
   if (a.share && a.share < 1) parts.push(`${t('share')} ${Math.round(a.share * 1000) / 10} %`);
@@ -416,7 +417,7 @@ function assetInfo(a) {
 }
 
 const EV_LABEL = { payday: 'payday', baby: 'baby', downsized: 'downsized', charity: 'charity', doodad: 'doodad', cash: 'cashAdj', buy: 'buy', sell: 'sell',
-  split: 'split', loan: 'loan', repay: 'repay', exit: 'exit', fast_buy: 'fastBuy', dream: 'buyDream', audit: 'audit', lawsuit: 'lawsuit', divorce: 'divorce' };
+  split: 'split', loan: 'loan', repay: 'repay', exit: 'exit', bankrupt_sell: 'sellBank', fast_buy: 'fastBuy', dream: 'buyDream', audit: 'audit', lawsuit: 'lawsuit', divorce: 'divorce' };
 function eventLabel(e) {
   const parts = [t(EV_LABEL[e.type])];
   if (e.name) parts.push(e.name);
@@ -473,14 +474,14 @@ function buyDialog(g, p) {
     ${config?.scan ? `<label class="scan button">📷 ${t('scan')}<input type="file" accept="image/*" capture="environment" hidden id="scanfile"></label><p class="muted small" id="scanmsg" aria-live="polite"></p>` : ''}
     <label>${t('kind')}<select name="kind">${['stock', 'realestate', 'business'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label>
     ${field('name', t('name'), 'text', 'required')}
-    <div class="stock grid2">${field('qty', t('qty'))}${field('price', t('price'))}</div>
+    <div class="stock"><div class="grid2">${field('qty', t('qty'))}${field('price', t('price'))}</div>${field('dividend', t('dividend'), 'number', 'value="0"')}</div>
     <div class="property" hidden>
       <div class="grid2">${field('cost', t('cost'))}${field('down', t('down'))}</div>
       <div class="grid2">${field('mortgage', t('mortgage'))}${field('units', t('units'))}</div>
       ${others.length ? `<label class="check"><input type="checkbox" name="joint"> ${t('joint')}</label>
       <div class="joint" hidden>${[p, ...others].map((x) => `<label class="share-row"><span>${esc(x.avatar)} ${esc(x.name)}</span><input name="pct_${x.id}" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="0" aria-label="${t('percent')}"><span>%</span></label>`).join('')}</div>` : ''}
     </div>
-    ${field('cashflow', t('monthlyCf'), 'number', 'value="0"')}`,
+    <div class="property-cf" hidden>${field('cashflow', t('monthlyCf'), 'number', 'value="0"')}</div>`,
   async (v) => {
     if (v.joint && v.kind !== 'stock') {
       const participants = [p, ...others].map((x) => ({ playerId: x.id, percent: Number(v[`pct_${x.id}`] || 0) })).filter((x) => x.percent > 0);
@@ -489,9 +490,10 @@ function buyDialog(g, p) {
       await api('POST', `/api/games/${g.id}/joint`, { ...rest, participants });
       return renderGame(g.id);
     }
-    return send(g, p, { type: 'buy', kind: v.kind, name: v.name, qty: v.qty, price: v.price, cost: v.cost, down: v.down, mortgage: v.mortgage, units: v.units, cashflow: v.cashflow });
+    if (v.kind === 'stock') return send(g, p, { type: 'buy', kind: v.kind, name: v.name, qty: v.qty, price: v.price, dividend: v.dividend || 0 });
+    return send(g, p, { type: 'buy', kind: v.kind, name: v.name, cost: v.cost, down: v.down, mortgage: v.mortgage, units: v.units, cashflow: v.cashflow });
   });
-  const toggle = () => { const st = f.kind.value === 'stock'; f.querySelector('.stock').hidden = !st; f.querySelector('.property').hidden = st; };
+  const toggle = () => { const st = f.kind.value === 'stock'; f.querySelector('.stock').hidden = !st; f.querySelector('.property').hidden = st; f.querySelector('.property-cf').hidden = st; };
   f.kind.onchange = toggle;
   // hypotéka se předvyplní jako cena − akontace, dokud ji hráč nezmění
   let mortgageTouched = false;
@@ -509,6 +511,7 @@ function buyDialog(g, p) {
       if (card.kind !== 'other') f.kind.value = card.kind;
       toggle();
       for (const k of ['name', 'qty', 'price', 'cost', 'down', 'mortgage', 'units', 'cashflow']) if (card[k] != null && f[k]) f[k].value = card[k];
+      if (card.kind === 'stock' && card.cashflow != null) f.dividend.value = card.cashflow;
       if (card.mortgage != null) mortgageTouched = true;
       msg.textContent = `${t('scanned')}${card.note ? ` ${card.note}` : ''}`;
     } catch (e) { msg.textContent = err(e.message); }
@@ -542,7 +545,8 @@ function act(g, p, type, data) {
   const s = p.state;
   const simple = () => send(g, p, { type }).catch(showError);
   switch (type) {
-    case 'payday': case 'baby': case 'downsized': case 'charity': case 'exit': case 'audit': case 'lawsuit': case 'divorce': return simple();
+    case 'downsized': return send(g, p, { type }).then(() => firedOverlay(s.totalExpenses, s.cash - s.totalExpenses), showError);
+    case 'payday': case 'baby': case 'charity': case 'exit': case 'audit': case 'lawsuit': case 'divorce': return simple();
     case 'undo': return api('POST', `/api/games/${g.id}/undo`, { playerId: p.id }).then(() => renderGame(g.id), showError);
     case 'doodad': return dialog(t('doodad'), field('amount', t('amount'), 'number', 'required min="0"') + field('note', t('note'), 'text'), (v) => send(g, p, { type, ...v }));
     case 'cash': return dialog(t('cashAdj'), field('amount', `${t('amount')} (+/−)`, 'number', 'required') + field('note', t('note'), 'text'), (v) => send(g, p, { type, ...v }));
@@ -562,9 +566,28 @@ function act(g, p, type, data) {
     }
     case 'buy': return buyDialog(g, p);
     case 'sell': return sellDialog(g, p, s.assets.find((x) => x.id === Number(data.asset)));
-    case 'fast_buy': return dialog(t('fastBuy'), field('name', t('name'), 'text', 'required') + field('down', t('down'), 'number', 'required') + field('cashflow', t('monthlyCf'), 'number', 'required'), (v) => send(g, p, { type, ...v }));
+    case 'fast_buy': {
+      const mentors = g.players.filter((x) => x.id !== p.id && x.phase === 'fast');
+      return dialog(t('fastBuy'), field('name', t('name'), 'text', 'required') + field('down', t('down'), 'number', 'required') + field('cashflow', t('monthlyCf'), 'number', 'required')
+        + (mentors.length ? `<label>${t('mentor')}<select name="mentorPlayerId"><option value="">${t('mentorNone')}</option>${mentors.map((x) => `<option value="${x.id}">${esc(x.avatar)} ${esc(x.name)}</option>`).join('')}</select></label>` : ''),
+      (v) => send(g, p, { type, name: v.name, down: v.down, cashflow: v.cashflow, mentorPlayerId: v.mentorPlayerId || undefined }));
+    }
+    case 'bankrupt_sell': return send(g, p, { type, assetId: Number(data.asset) }).catch(showError);
     case 'dream': return dialog(t('buyDream'), field('cost', t('cost'), 'number', 'required'), (v) => send(g, p, { type, ...v }));
   }
+}
+
+// Propuštění: co z toho plyne podle pravidel, přes celou obrazovku
+function firedOverlay(paid, left) {
+  const o = document.createElement('div');
+  o.className = 'overlay fired'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-labelledby', 'fired-h');
+  o.innerHTML = `<div class="overlay-in"><span class="big-ico" aria-hidden="true">📉</span><h2 id="fired-h">${t('firedTitle')}</h2>
+    <ul><li>💸 ${t('firedPay')}: <b>${money(paid)}</b></li><li>⏸ ${t('firedTurns')}</li><li>🎲 ${t('firedCharity')}</li><li>💰 ${t('firedLeft')}: <b>${money(left)}</b></li></ul>
+    <button class="wide">${t('gotIt')}</button></div>`;
+  const close = () => o.remove();
+  o.querySelector('button').onclick = close;
+  o.onkeydown = (e) => { if (e.key === 'Escape') close(); };
+  document.body.append(o); o.querySelector('button').focus();
 }
 
 function askFinish(g) {

@@ -38,7 +38,7 @@ export function computeState(professionId, events = []) {
   const s = {
     cash: 0, children: 0, assets: [], bankLoan: 0, charityTurns: 0,
     payments: { ...p.payments }, debts: { ...p.debts },
-    phase: 'rat', cfDayIncome: 0, goal: 0, fastAssets: [], won: null,
+    phase: 'rat', cfDayIncome: 0, goal: 0, fastAssets: [], won: null, bankrupt: false,
   };
   const summarize = () => {
     const passive = s.assets.reduce((a, x) => a + x.cashflow, 0);
@@ -51,16 +51,20 @@ export function computeState(professionId, events = []) {
   };
   s.cash = summarize().cashflow + p.savings; // startovní hotovost
 
+  // Pravidla podle české příručky (2023). Bankrot: výplata se záporným cash flow, na kterou nejsou peníze.
+  const BANKRUPT_OK = ['payday', 'bankrupt_sell', 'repay', 'cash', 'sell', 'baby', 'doodad', 'downsized'];
   events.forEach((e, i) => {
     const sum = summarize();
+    const cashBefore = s.cash;
+    if (s.bankrupt && !BANKRUPT_OK.includes(e.type)) throw new GameError('bankrupt');
     const needFast = ['fast_buy', 'dream', 'audit', 'lawsuit', 'divorce'].includes(e.type);
     if (needFast && s.phase !== 'fast') throw new GameError('not_fast');
-    if (['baby', 'downsized', 'charity', 'doodad', 'buy', 'sell', 'split', 'loan', 'repay', 'exit'].includes(e.type) && s.phase !== 'rat') throw new GameError('not_rat');
+    if (['baby', 'downsized', 'doodad', 'buy', 'sell', 'split', 'loan', 'repay', 'exit', 'bankrupt_sell'].includes(e.type) && s.phase !== 'rat') throw new GameError('not_rat');
     switch (e.type) {
       case 'payday': s.cash += s.phase === 'fast' ? sum.fastIncome : sum.cashflow; break;
       case 'baby': if (s.children >= 3) throw new GameError('max_children'); s.children++; break;
       case 'downsized': s.cash -= sum.totalExpenses; s.charityTurns = 0; break;
-      case 'charity': s.cash -= Math.round(sum.totalIncome / 10); s.charityTurns = 3; break;
+      case 'charity': s.cash -= s.phase === 'fast' ? 100000 : Math.round(sum.totalIncome / 10); s.charityTurns = s.phase === 'fast' ? -1 : 3; break;
       case 'doodad': s.cash -= num(e.amount); break;
       case 'cash': s.cash += num(e.amount); break;
       case 'buy': {
@@ -68,8 +72,11 @@ export function computeState(professionId, events = []) {
         if (kind === 'stock') {
           const qty = num(e.qty), price = num(e.price);
           if (qty <= 0) throw new GameError('bad_qty');
+          // dividenda / úrok je na akcii za měsíc (karta: „Dividendy: $10/měsíc“)
+          const dividend = e.dividend == null ? null : num(e.dividend);
           s.cash -= qty * price;
-          s.assets.push({ id: i, kind, name: String(e.name || '?'), qty, price, cashflow: num(e.cashflow || 0) });
+          s.assets.push({ id: i, kind, name: String(e.name || '?'), qty, price, dividend,
+            cashflow: dividend != null ? qty * dividend : num(e.cashflow || 0) });
         } else if (kind === 'realestate' || kind === 'business') {
           // share < 1 = společný nákup: hráč platí a vlastní jen svůj podíl
           const share = e.share == null ? 1 : Number(e.share);
@@ -109,6 +116,15 @@ export function computeState(professionId, events = []) {
           .forEach((a) => { a.qty = Math.floor(a.qty * ratio); a.price = Math.round(a.price / ratio); });
         break;
       }
+      case 'bankrupt_sell': {
+        // bankrot: aktivum se prodá bance za polovinu zaplacené hotovosti, hypotéka zaniká s ním
+        if (!s.bankrupt) throw new GameError('not_bankrupt');
+        const a = s.assets.find((x) => x.id === e.assetId);
+        if (!a) throw new GameError('no_asset');
+        s.cash += Math.floor((a.kind === 'stock' ? a.qty * a.price : a.down * (a.share ?? 1)) / 2);
+        s.assets.splice(s.assets.indexOf(a), 1);
+        break;
+      }
       case 'loan': {
         const amt = num(e.amount);
         if (amt <= 0 || amt % 1000) throw new GameError('loan_1000');
@@ -130,7 +146,8 @@ export function computeState(professionId, events = []) {
         s.phase = 'fast'; s.cfDayIncome = sum.passive * 100; s.goal = s.cfDayIncome + 50000;
         break;
       case 'fast_buy':
-        s.cash -= num(e.down);
+        // fee = $50,000 za mentoring hráči, který podnik už vlastní
+        s.cash -= num(e.down) + num(e.fee || 0);
         s.fastAssets.push({ id: i, name: String(e.name || '?'), down: num(e.down), cashflow: num(e.cashflow || 0) });
         break;
       case 'dream': s.cash -= num(e.cost); s.won = 'dream'; break;
@@ -138,7 +155,9 @@ export function computeState(professionId, events = []) {
       case 'divorce': s.cash = 0; break;
       default: throw new GameError('bad_type');
     }
-    if (s.cash < 0) throw new GameError('no_cash');
+    if (e.type === 'payday' && s.phase === 'rat' && s.cash < 0) s.bankrupt = true;
+    else if (s.cash < 0 && s.cash < cashBefore) throw new GameError('no_cash');
+    if (s.bankrupt && s.cash >= 0 && summarize().cashflow > 0) s.bankrupt = false;
     if (s.phase === 'fast' && !s.won && summarize().fastIncome >= s.goal) s.won = 'cashflow';
   });
 
@@ -147,6 +166,7 @@ export function computeState(professionId, events = []) {
     ...s, ...sum,
     salary: p.salary, taxes: p.taxes, other: p.other, perChild: p.child,
     progress: sum.totalExpenses ? Math.min(1, sum.passive / sum.totalExpenses) : 0,
-    canExit: s.phase === 'rat' && sum.passive > sum.totalExpenses,
+    canExit: s.phase === 'rat' && !s.bankrupt && sum.passive > sum.totalExpenses,
+    out: s.bankrupt && !s.assets.length && sum.cashflow <= 0,
   };
 }
