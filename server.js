@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import Anthropic from '@anthropic-ai/sdk';
 import { computeState, profession, PROFESSIONS, GameError } from './public/game.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -29,6 +30,8 @@ CREATE TABLE IF NOT EXISTS players(id INTEGER PRIMARY KEY, game_id INTEGER NOT N
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players ON DELETE CASCADE,
   data TEXT NOT NULL, game_seconds INTEGER, author_id INTEGER, created INTEGER);
 `);
+
+try { db.exec('ALTER TABLE members ADD COLUMN archived INTEGER DEFAULT 0'); } catch { /* sloupec už existuje */ }
 
 const q = (sql) => db.prepare(sql);
 const now = () => Date.now();
@@ -115,16 +118,27 @@ function gameView(gameId, user) {
   };
 }
 
-function addEvent(g, player, data, user) {
-  if (g.status === 'finished') fail(409, 'finished');
-  const events = playerEvents(player.id).map((e) => JSON.parse(e.data));
-  let state;
-  try { state = computeState(player.profession, [...events, data]); }
+const tryState = (profId, events) => {
+  try { return computeState(profId, events); }
   catch (e) { if (e instanceof GameError || e.message === 'bad_number') fail(400, e.message); throw e; }
-  q('INSERT INTO events(player_id,data,game_seconds,author_id,created) VALUES(?,?,?,?,?)')
-    .run(player.id, JSON.stringify(data), gameSeconds(g), user.id, now());
-  if (state.won) finishGame(g, player.user_id, state.won);
+};
+const checkEvent = (player, data) => tryState(player.profession, [...playerEvents(player.id).map((e) => JSON.parse(e.data)), data]);
+
+// items: [{player, data}] – všechny se nejdřív ověří, pak zapíší najednou
+function addEvents(g, items, user) {
+  if (g.status === 'finished') fail(409, 'finished');
+  const states = items.map(({ player, data }) => checkEvent(player, data));
+  const secs = gameSeconds(g);
+  db.exec('BEGIN');
+  try {
+    for (const { player, data } of items)
+      q('INSERT INTO events(player_id,data,game_seconds,author_id,created) VALUES(?,?,?,?,?)').run(player.id, JSON.stringify(data), secs, user.id, now());
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  const winner = items.find((_, i) => states[i].won);
+  if (winner) finishGame(g, winner.player.user_id, states[items.indexOf(winner)].won);
 }
+const addEvent = (g, player, data, user) => addEvents(g, [{ player, data }], user);
 
 function finishGame(g, winnerId, winType) {
   q(`UPDATE games SET status='finished', active_seconds=?, resumed_at=NULL, winner_id=?, win_type=?, finished=? WHERE id=?`)
@@ -134,7 +148,7 @@ function finishGame(g, winnerId, winType) {
 // Povolené typy a pole událostí od klienta (nic jiného se neuloží).
 const EVENT_FIELDS = {
   payday: [], baby: [], downsized: [], charity: [], doodad: ['amount', 'note'], cash: ['amount', 'note'],
-  buy: ['kind', 'name', 'qty', 'price', 'cost', 'down', 'cashflow'], sell: ['assetId', 'qty', 'price'],
+  buy: ['kind', 'name', 'qty', 'price', 'cost', 'down', 'mortgage', 'units', 'cashflow'], sell: ['assetId', 'qty', 'price', 'unitPrice'],
   split: ['name', 'ratio'], loan: ['amount'], repay: ['debt', 'amount'], exit: [],
   fast_buy: ['name', 'down', 'cashflow'], dream: ['cost'], audit: [], lawsuit: [], divorce: [],
 };
@@ -204,20 +218,20 @@ route('PUT', '/api/me', true, ({ user, body }) => {
 route('GET', '/api/professions', false, () => PROFESSIONS);
 
 route('GET', '/api/rooms', true, ({ user }) =>
-  q('SELECT r.id, r.name, r.code FROM rooms r JOIN members m ON m.room_id=r.id WHERE m.user_id=? ORDER BY r.name').all(user.id));
+  q('SELECT r.id, r.name, r.code, m.archived, r.owner_id=? AS isOwner FROM rooms r JOIN members m ON m.room_id=r.id WHERE m.user_id=? ORDER BY r.name').all(user.id, user.id));
 
 route('POST', '/api/rooms', true, ({ user, body }) => {
   const name = str(body.name, 60) || fail(400, 'name_required');
   let code;
   do code = crypto.randomBytes(3).toString('hex').toUpperCase(); while (q('SELECT 1 FROM rooms WHERE code=?').get(code));
   const { lastInsertRowid: id } = q('INSERT INTO rooms(name,code,owner_id,created) VALUES(?,?,?,?)').run(name, code, user.id, now());
-  q('INSERT INTO members VALUES(?,?)').run(id, user.id);
+  q('INSERT INTO members(room_id,user_id) VALUES(?,?)').run(id, user.id);
   return { id: Number(id), name, code };
 });
 
 route('POST', '/api/rooms/join', true, ({ user, body }) => {
   const r = q('SELECT * FROM rooms WHERE code=?').get(str(body.code, 10).toUpperCase()) || fail(404, 'bad_code');
-  q('INSERT OR IGNORE INTO members VALUES(?,?)').run(r.id, user.id);
+  q('INSERT OR IGNORE INTO members(room_id,user_id) VALUES(?,?)').run(r.id, user.id);
   notify(r.id);
   return { id: r.id };
 });
@@ -231,7 +245,8 @@ route('GET', '/api/rooms/:id', true, ({ user, params }) => {
     id: g.id, name: g.name, status: g.status, seconds: gameSeconds(g), winnerId: g.winner_id, created: g.created,
     players: q('SELECT p.user_id FROM players p WHERE game_id=?').all(g.id).map((p) => p.user_id), bankerId: g.banker_id,
   }));
-  return { id: r.id, name: r.name, code: r.code, members, games, stats: statsFor('room_id=?', [r.id]) };
+  const archived = !!q('SELECT archived FROM members WHERE room_id=? AND user_id=?').get(r.id, user.id).archived;
+  return { id: r.id, name: r.name, code: r.code, isOwner: r.owner_id === user.id, archived, members, games, stats: statsFor('room_id=?', [r.id]) };
 });
 
 route('POST', '/api/rooms/:id/games', true, ({ user, params, body }) => {
@@ -280,6 +295,7 @@ const loadPlayer = (g, playerId, user) => {
 route('POST', '/api/games/:id/events', true, ({ user, params, body }) => {
   const g = loadGame(Number(params.id), user);
   const p = loadPlayer(g, Number(body.playerId), user);
+  if (body.type === 'payday' && g.banker_id !== user.id) fail(403, 'banker_only');
   addEvent(g, p, cleanEvent(body), user);
   notify(g.room_id);
   return gameView(g.id, user);
@@ -289,8 +305,19 @@ route('POST', '/api/games/:id/undo', true, ({ user, params, body }) => {
   const g = loadGame(Number(params.id), user);
   const p = loadPlayer(g, Number(body.playerId), user);
   if (g.status === 'finished' && g.banker_id !== user.id) fail(409, 'finished');
-  const last = q('SELECT id FROM events WHERE player_id=? ORDER BY id DESC LIMIT 1').get(p.id) || fail(400, 'nothing_to_undo');
-  q('DELETE FROM events WHERE id=?').run(last.id);
+  const last = q('SELECT id, data FROM events WHERE player_id=? ORDER BY id DESC LIMIT 1').get(p.id) || fail(400, 'nothing_to_undo');
+  const jointId = JSON.parse(last.data).jointId;
+  // společný nákup/prodej se vrací u všech spoluvlastníků najednou
+  const rows = jointId
+    ? q(`SELECT e.id, e.player_id FROM events e JOIN players p ON p.id=e.player_id WHERE p.game_id=? AND json_extract(e.data,'$.jointId')=? AND json_extract(e.data,'$.type')=?`)
+      .all(g.id, jointId, JSON.parse(last.data).type)
+    : [{ id: last.id, player_id: p.id }];
+  for (const r of rows) {
+    const pl = q('SELECT * FROM players WHERE id=?').get(r.player_id);
+    try { computeState(pl.profession, playerEvents(pl.id).filter((e) => e.id !== r.id).map((e) => JSON.parse(e.data))); }
+    catch { fail(409, 'undo_blocked'); }
+  }
+  for (const r of rows) q('DELETE FROM events WHERE id=?').run(r.id);
   if (g.status === 'finished' && g.winner_id === p.user_id) // vrácená výhra: hra pokračuje (pozastavená)
     q(`UPDATE games SET status='paused', winner_id=NULL, win_type=NULL, finished=NULL WHERE id=?`).run(g.id);
   notify(g.room_id);
@@ -326,6 +353,106 @@ route('POST', '/api/games/:id/status', true, ({ user, params, body }) => {
   return gameView(g.id, user);
 });
 
+// Společný nákup: podíly v procentech, každý zaplatí a vlastní svůj podíl.
+route('POST', '/api/games/:id/joint', true, ({ user, params, body }) => {
+  const g = loadGame(Number(params.id), user);
+  const parts = Array.isArray(body.participants) ? body.participants : [];
+  if (parts.length < 2) fail(400, 'joint_two');
+  const total = parts.reduce((a, x) => a + Number(x.percent), 0);
+  if (Math.abs(total - 100) > 0.01 || parts.some((x) => !(Number(x.percent) > 0))) fail(400, 'joint_100');
+  const players = parts.map((x) => q('SELECT * FROM players WHERE id=? AND game_id=?').get(Number(x.playerId), g.id) || fail(400, 'no_player'));
+  if (new Set(players.map((p) => p.id)).size !== players.length) fail(400, 'no_player');
+  if (g.banker_id !== user.id && !players.some((p) => p.user_id === user.id)) fail(403, 'not_yours');
+  const base = cleanEvent({ ...body, type: 'buy' });
+  if (base.kind !== 'realestate' && base.kind !== 'business') fail(400, 'bad_kind');
+  const jointId = crypto.randomBytes(6).toString('hex');
+  addEvents(g, players.map((player, i) => ({ player, data: { ...base, share: Number(parts[i].percent) / 100, jointId } })), user);
+  notify(g.room_id);
+  return gameView(g.id, user);
+});
+
+route('POST', '/api/games/:id/joint-sell', true, ({ user, params, body }) => {
+  const g = loadGame(Number(params.id), user);
+  const jointId = str(body.jointId, 20) || fail(400, 'no_asset');
+  const items = [];
+  for (const player of q('SELECT * FROM players WHERE game_id=?').all(g.id)) {
+    const asset = tryState(player.profession, playerEvents(player.id).map((e) => JSON.parse(e.data))).assets.find((a) => a.jointId === jointId);
+    if (asset) items.push({ player, data: { type: 'sell', assetId: asset.id, ...(body.unitPrice != null ? { unitPrice: body.unitPrice } : { price: body.price }), jointId } });
+  }
+  if (!items.length) fail(400, 'no_asset');
+  if (g.banker_id !== user.id && !items.some((x) => x.player.user_id === user.id)) fail(403, 'not_yours');
+  addEvents(g, items, user);
+  notify(g.room_id);
+  return gameView(g.id, user);
+});
+
+// ---------- vyfocení karty (Claude) ----------
+const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+const CARD_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['kind', 'name', 'qty', 'price', 'cost', 'down', 'mortgage', 'units', 'cashflow', 'note'],
+  properties: {
+    kind: { type: 'string', enum: ['stock', 'realestate', 'business', 'other'] },
+    name: { type: 'string' },
+    qty: { type: ['number', 'null'] }, price: { type: ['number', 'null'] },
+    cost: { type: ['number', 'null'] }, down: { type: ['number', 'null'] }, mortgage: { type: ['number', 'null'] },
+    units: { type: ['number', 'null'] }, cashflow: { type: ['number', 'null'] },
+    note: { type: 'string' },
+  },
+};
+const CARD_PROMPT = `Toto je fotka karty z deskové hry Cashflow (Malá nebo Velká příležitost, česká nebo anglická edice).
+Vyčti údaje z karty:
+- kind: "stock" pro akcie/fondy/CD, "realestate" pro nemovitosti (byt, dům, pozemek, bytový dům), "business" pro podniky, "other" pro cokoli jiného.
+- name: krátký název (u akcií symbol, např. OK4U; u nemovitostí třeba "Dům 3/2" nebo "Bytový dům 64 jednotek").
+- price: u akcií cena za kus, jinak null. qty: null (počet kusů volí hráč).
+- cost: celková cena, down: akontace (záloha), mortgage: hypotéka/úvěr, cashflow: měsíční cash flow (záporné, pokud je na kartě minus). U akcií cashflow = dividenda za kus, jinak null.
+- units: počet jednotek u bytových domů (duplex 2, 4-plex 4, ...), jinak null.
+- note: jedna věta s tím podstatným z textu karty (např. cenové rozpětí nebo podmínka prodeje), v jazyce karty.
+Čísla piš bez měny a oddělovačů. Co na kartě není, dej null.`;
+
+route('GET', '/api/config', false, () => ({ scan: !!anthropic }));
+
+route('POST', '/api/scan', true, async ({ body }) => {
+  if (!anthropic) fail(501, 'scan_disabled');
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
+  if (!m) fail(400, 'bad_image');
+  let res;
+  try {
+    res = await anthropic.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 4000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: CARD_SCHEMA } },
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+        { type: 'text', text: CARD_PROMPT },
+      ] }],
+    });
+  } catch (e) {
+    console.error('scan:', e.status, e.message);
+    fail(502, e instanceof Anthropic.AuthenticationError ? 'scan_key' : 'scan_failed');
+  }
+  if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens') fail(502, 'scan_failed');
+  const text = res.content.find((b) => b.type === 'text')?.text;
+  try { return JSON.parse(text); } catch { fail(502, 'scan_failed'); }
+});
+
+// ---------- archivace a mazání místností ----------
+route('POST', '/api/rooms/:id/archive', true, ({ user, params, body }) => {
+  requireMember(Number(params.id), user);
+  q('UPDATE members SET archived=? WHERE room_id=? AND user_id=?').run(body.archived ? 1 : 0, Number(params.id), user.id);
+  return { ok: true };
+});
+
+route('DELETE', '/api/rooms/:id', true, ({ user, params }) => {
+  const r = q('SELECT * FROM rooms WHERE id=?').get(Number(params.id)) || fail(404, 'not_found');
+  if (r.owner_id !== user.id) fail(403, 'owner_only');
+  q('DELETE FROM rooms WHERE id=?').run(r.id);
+  notify(r.id);
+  return { ok: true };
+});
+
 route('GET', '/api/rooms/:id/stream', true, ({ user, params, req, res }) => {
   const roomId = Number(params.id);
   requireMember(roomId, user);
@@ -349,9 +476,9 @@ function serveStatic(req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
-const readBody = (req) => new Promise((resolve, reject) => {
+const readBody = (req, limit) => new Promise((resolve, reject) => {
   let data = '';
-  req.on('data', (c) => { data += c; if (data.length > 100_000) { reject(new HttpError(413, 'too_large')); req.destroy(); } });
+  req.on('data', (c) => { data += c; if (data.length > limit) { reject(new HttpError(413, 'too_large')); req.destroy(); } });
   req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new HttpError(400, 'bad_json')); } });
 });
 
@@ -366,8 +493,8 @@ const server = http.createServer(async (req, res) => {
     req.sid = sid;
     const user = sid && q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(sid);
     if (r.auth && !user) fail(401, 'login_required');
-    const body = req.method === 'GET' ? {} : await readBody(req);
-    const out = r.fn({ req, res, user, body, params: match.groups || {} });
+    const body = req.method === 'GET' ? {} : await readBody(req, url.pathname === '/api/scan' ? 8_000_000 : 100_000);
+    const out = await r.fn({ req, res, user, body, params: match.groups || {} });
     if (out !== undefined) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out)); }
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;

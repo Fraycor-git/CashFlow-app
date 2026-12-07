@@ -7,5 +7,7 @@ services:
     environment:
       # Za HTTPS (doporučeno) nastav na "1"
       COOKIE_SECURE: "0"
+      # Klíč pro čtení karet z fotky (console.anthropic.com). Bez něj se tlačítko focení nezobrazí.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - ./data:/data

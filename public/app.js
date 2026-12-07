@@ -16,7 +16,7 @@ const T = {
     pause: 'Pozastavit', resume: 'Pokračovat', finish: 'Ukončit hru', winner: 'Vítěz', noWinner: 'bez vítěze', youAreBanker: 'Jsi bankéř této hry',
     cash: 'Hotovost', cashflow: 'Měsíční cash flow', passive: 'Pasivní příjem', expenses: 'Celkové výdaje', progress: 'Postup z krysího závodu',
     ratRace: 'Krysí závod', fastTrack: 'Rychlá dráha', payday: 'Výplata', baby: 'Dítě', downsized: 'Propuštění', charity: 'Charita',
-    doodad: 'Zbytečnost', buy: 'Koupit', sell: 'Prodat', split: 'Split akcií', loan: 'Půjčka', repay: 'Splatit', cashAdj: 'Úprava hotovosti',
+    doodad: 'Doodad', buy: 'Koupit', sell: 'Prodat', split: 'Split akcií', loan: 'Půjčka', repay: 'Splatit', cashAdj: 'Úprava hotovosti',
     exit: 'Vystoupit z krysího závodu!', undo: 'Vrátit poslední krok', cfDay: 'CASHFLOW den', fastBuy: 'Koupit podnik', buyDream: 'Koupit sen',
     audit: 'Daňová kontrola', lawsuit: 'Soudní spor', divorce: 'Rozvod', goal: 'Cíl', cfDayIncome: 'Příjem v CASHFLOW den',
     statement: 'Finanční výkaz', income: 'Příjmy', salary: 'Mzda', taxes: 'Daně', mortgage: 'Hypotéka', school: 'Úvěr na studium', car: 'Auto',
@@ -26,6 +26,10 @@ const T = {
     ratio: 'Poměr (2 = split 2:1, 0.5 = reverzní)', debt: 'Dluh', confirm: 'Potvrdit', cancel: 'Zrušit', sellPrice: 'Prodejní cena',
     others: 'Spoluhráči', time: 'Čas', you: 'ty', choose: 'Vyber', won: 'Vyhrál(a)!', profession: 'Povolání', mortgageLeft: 'Hypotéka',
     perChild: 'na dítě', wonDream: 'koupil(a) sen', wonCashflow: 'dosáhl(a) cíle +50 000 $', myStats: 'Moje statistiky', installHint: 'Tip: v prohlížeči zvol „Přidat na plochu“ a aplikace se nainstaluje.',
+    scan: 'Vyfotit kartu', scanning: 'Čtu kartu…', scanned: 'Karta načtena, zkontroluj údaje.', units: 'Počet jednotek (bytové domy)',
+    unitPrice: 'Cena za jednotku', joint: 'Společný nákup s dalšími hráči', percent: 'Podíl %', share: 'podíl', sellJoint: 'Prodá se celá nemovitost, každý dostane svůj podíl.',
+    archive: 'Archivovat', unarchive: 'Obnovit z archivu', archived: 'Archiv', deleteRoom: 'Smazat místnost', deleteConfirm: 'Opravdu smazat místnost včetně všech her a statistik? Nejde to vrátit.',
+    deleted: 'Místnost smazána', paydayBanker: 'Výplatu posílá bankéř.', track: 'Krysí závod',
     errors: {
       bad_login: 'Špatný e-mail nebo heslo.', email_taken: 'Tento e-mail už je registrovaný.', short_password: 'Heslo musí mít aspoň 8 znaků.',
       bad_email: 'Neplatný e-mail.', name_required: 'Vyplň jméno.', bad_code: 'Místnost s tímto kódem neexistuje.', no_cash: 'Nemáš dost hotovosti. Vezmi si půjčku.',
@@ -33,6 +37,10 @@ const T = {
       no_debt: 'Tento dluh nemáš.', bad_qty: 'Neplatný počet.', not_rat: 'Tohle jde jen v krysím závodě.', not_fast: 'Tohle jde jen na rychlé dráze.',
       finished: 'Hra je dokončená.', no_players: 'Vyber aspoň jednoho hráče.', nothing_to_undo: 'Není co vrátit.', bad_number: 'Zadej číslo.',
       already_started: 'Hráč už začal hrát.', server_error: 'Chyba serveru.', network: 'Spojení se serverem selhalo.',
+      banker_only: 'Tohle smí jen bankéř.', joint_two: 'Společný nákup potřebuje aspoň 2 hráče.', joint_100: 'Podíly musí dát dohromady 100 %.',
+      undo_blocked: 'Krok nejde vrátit, navazují na něj další transakce.', scan_disabled: 'Focení karet není na serveru zapnuté.',
+      scan_failed: 'Kartu se nepodařilo přečíst. Zkus ostřejší fotku.', scan_key: 'Server má neplatný klíč pro čtení karet.', bad_image: 'Nepodporovaný obrázek.',
+      owner_only: 'Tohle smí jen zakladatel místnosti.', bad_share: 'Neplatný podíl.',
     },
   },
   en: {
@@ -59,6 +67,10 @@ const T = {
     ratio: 'Ratio (2 = 2:1 split, 0.5 = reverse)', debt: 'Debt', confirm: 'Confirm', cancel: 'Cancel', sellPrice: 'Sale price',
     others: 'Other players', time: 'Time', you: 'you', choose: 'Choose', won: 'Won!', profession: 'Profession', mortgageLeft: 'Mortgage',
     perChild: 'per child', wonDream: 'bought the dream', wonCashflow: 'reached the +$50,000 goal', myStats: 'My statistics', installHint: 'Tip: choose “Add to Home Screen” in your browser to install the app.',
+    scan: 'Photograph card', scanning: 'Reading card…', scanned: 'Card read, check the values.', units: 'Units (apartment buildings)',
+    unitPrice: 'Price per unit', joint: 'Joint purchase with other players', percent: 'Share %', share: 'share', sellJoint: 'The whole property is sold; everyone gets their share.',
+    archive: 'Archive', unarchive: 'Restore from archive', archived: 'Archive', deleteRoom: 'Delete room', deleteConfirm: 'Really delete the room with all its games and statistics? This cannot be undone.',
+    deleted: 'Room deleted', paydayBanker: 'The banker sends paydays.', track: 'Rat Race',
     errors: {
       bad_login: 'Wrong email or password.', email_taken: 'This email is already registered.', short_password: 'Password needs at least 8 characters.',
       bad_email: 'Invalid email.', name_required: 'Fill in your name.', bad_code: 'No room with this code.', no_cash: 'Not enough cash. Take a loan.',
@@ -66,6 +78,10 @@ const T = {
       no_debt: 'You do not have this debt.', bad_qty: 'Invalid quantity.', not_rat: 'Only in the Rat Race.', not_fast: 'Only on the Fast Track.',
       finished: 'The game is finished.', no_players: 'Pick at least one player.', nothing_to_undo: 'Nothing to undo.', bad_number: 'Enter a number.',
       already_started: 'The player already started.', server_error: 'Server error.', network: 'Could not reach the server.',
+      banker_only: 'Only the banker can do this.', joint_two: 'A joint purchase needs at least 2 players.', joint_100: 'Shares must add up to 100%.',
+      undo_blocked: 'This step cannot be undone, later transactions depend on it.', scan_disabled: 'Card scanning is not enabled on the server.',
+      scan_failed: 'Could not read the card. Try a sharper photo.', scan_key: 'The server has an invalid key for card reading.', bad_image: 'Unsupported image.',
+      owner_only: 'Only the room owner can do this.', bad_share: 'Invalid share.',
     },
   },
 };
@@ -128,15 +144,15 @@ async function router() {
 window.addEventListener('hashchange', router);
 
 const header = (title, backHref) => `
-  <header>${backHref ? `<a href="${backHref}" class="back">${t('back')}</a>` : '<span></span>'}
+  <header>${backHref ? `<a href="${backHref}" class="back">${t('back')}</a>` : '<span class="logo" aria-hidden="true">$</span>'}
   <h1>${esc(title)}</h1>
   <a href="#/profile" class="avatar" title="${t('profile')}">${esc(me?.avatar || '🙂')}</a></header>`;
 
 // ---------- přihlášení / registrace ----------
 function renderAuth(isRegister) {
   app.innerHTML = `${header(t('appName'))}
-  <main class="narrow"><form id="auth" class="card">
-    <h2>${isRegister ? t('register') : t('login')}</h2>
+  <main class="narrow"><form id="auth" class="sheet">
+    <h2 class="bar">${isRegister ? t('register') : t('login')}</h2>
     ${isRegister ? `<label>${t('firstName')}<input name="first_name" required></label>
       <label>${t('lastName')}<input name="last_name" required></label>` : ''}
     <label>${t('email')}<input name="email" type="email" required autocomplete="email"></label>
@@ -165,13 +181,13 @@ function bindLang() {
 
 // ---------- domů: místnosti ----------
 async function renderHome() {
-  const rooms = await api('GET', '/api/rooms');
+  const rooms = (await api('GET', '/api/rooms')).filter((r) => !r.archived);
   app.innerHTML = `${header(t('appName'))}<main class="narrow">
-    <section class="card"><h2>${t('rooms')}</h2>
+    <section class="sheet"><h2 class="bar">${t('rooms')}</h2>
       ${rooms.length ? `<ul class="list">${rooms.map((r) => `<li><a href="#/room/${r.id}">${esc(r.name)}</a><span class="muted">${esc(r.code)}</span></li>`).join('')}</ul>` : `<p class="muted">—</p>`}
     </section>
-    <form id="create" class="card row"><input name="name" placeholder="${t('roomName')}" required><button>${t('createRoom')}</button></form>
-    <form id="join" class="card row"><input name="code" placeholder="${t('code')}" required maxlength="6" style="text-transform:uppercase"><button>${t('joinRoom')}</button></form>
+    <form id="create" class="sheet row"><input name="name" placeholder="${t('roomName')}" required><button>${t('createRoom')}</button></form>
+    <form id="join" class="sheet row"><input name="code" placeholder="${t('code')}" required maxlength="6" style="text-transform:uppercase"><button>${t('joinRoom')}</button></form>
     <p class="muted small">${t('installHint')}</p>
   </main>`;
   document.getElementById('create').onsubmit = async (ev) => {
@@ -184,10 +200,11 @@ async function renderHome() {
 // ---------- profil ----------
 async function renderProfile() {
   me = await api('GET', '/api/me');
+  const archivedRooms = (await api('GET', '/api/rooms')).filter((r) => r.archived);
   const s = me.stats;
   const opt = (v, cur, label) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
   app.innerHTML = `${header(t('profile'), '#/')}<main class="narrow">
-  <form id="profile" class="card">
+  <form id="profile" class="sheet"><h2 class="bar">${t('profile')}</h2>
     <label>${t('avatar')}<div class="avatars">${AVATARS.map((a) => `<label><input type="radio" name="avatar" value="${a}" ${a === me.avatar ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div></label>
     <label>${t('firstName')}<input name="first_name" value="${esc(me.first_name)}" required></label>
     <label>${t('lastName')}<input name="last_name" value="${esc(me.last_name)}" required></label>
@@ -199,13 +216,14 @@ async function renderProfile() {
     <label>${t('newPassword')}<input name="password" type="password" minlength="8" autocomplete="new-password"></label>
     <button>${t('save')}</button>
   </form>
-  <section class="card"><h2>${t('myStats')}</h2>
+  <section class="sheet"><h2 class="bar">${t('myStats')}</h2>
     <div class="kpis">
       <div><b>${s?.played ?? 0}</b><span>${t('played')}</span></div>
       <div><b>${s?.wins ?? 0}</b><span>${t('wins')}</span></div>
       <div><b>${s?.fastestExitMinutes != null ? `${s.fastestExitMinutes} ${t('min')}` : '—'}</b><span>${t('fastestExit')}</span></div>
       <div><b>${s?.topProfession ? esc(profName(s.topProfession)) : '—'}</b><span>${t('topProf')}</span></div>
     </div></section>
+  ${archivedRooms.length ? `<section class="sheet"><h2 class="bar">${t('archived')}</h2><ul class="list">${archivedRooms.map((r) => `<li><a href="#/room/${r.id}">${esc(r.name)}</a><span class="muted">${esc(r.code)}</span></li>`).join('')}</ul></section>` : ''}
   <button id="logout" class="ghost wide">${t('logout')}</button></main>`;
   document.getElementById('profile').onsubmit = async (ev) => {
     ev.preventDefault();
@@ -222,31 +240,46 @@ async function renderRoom(id) {
   const link = `${location.origin}/#/join/${r.code}`;
   const st = r.stats;
   app.innerHTML = `${header(r.name, '#/')}<main>
-  <section class="card"><h2>${t('invite')}</h2>
+  <section class="sheet">
+    <h2 class="bar">${t('invite')}</h2>
     <div class="row"><span class="code">${esc(r.code)}</span><button id="copy" class="ghost">${t('copyLink')}</button></div>
     <h3>${t('members')}</h3><div class="chips">${r.members.map((m) => `<span class="chip">${esc(m.avatar)} ${esc(m.name)}</span>`).join('')}</div>
   </section>
-  <section class="card"><h2>${t('games')}</h2>
+  <section class="sheet">
+    <h2 class="bar">${t('games')}</h2>
     ${r.games.length ? `<ul class="list">${r.games.map((g) => `<li><a href="#/game/${g.id}">${esc(g.name || `#${g.id}`)}</a>
       <span class="badge ${g.status}">${t(g.status)}</span><span class="muted">${mins(g.seconds)}${g.winnerId ? ` · 🏆 ${esc(name(g.winnerId))}` : ''}</span></li>`).join('')}</ul>` : `<p class="muted">${t('noGames')}</p>`}
-    <details><summary class="button">${t('newGame')}</summary>
+    <details class="new-game"><summary class="button">${t('newGame')}</summary>
       <form id="newgame">
         <label>${t('gameName')}<input name="name"></label>
         <label>${t('banker')}<select name="bankerId">${r.members.map((m) => `<option value="${m.id}" ${m.id === me.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
         <fieldset><legend>${t('players')}</legend>
           ${r.members.map((m) => `<div class="player-pick"><label><input type="checkbox" name="p_${m.id}" checked> ${esc(m.avatar)} ${esc(m.name)}</label>
-            <select name="prof_${m.id}"><option value="">${t('random')}</option>${PROFESSIONS.map((p) => `<option value="${p.id}">${esc(p[lang])}</option>`).join('')}</select></div>`).join('')}
+            <select name="prof_${m.id}" aria-label="${t('profession')}"><option value="">${t('random')}</option>${PROFESSIONS.map((p) => `<option value="${p.id}">${esc(p[lang])}</option>`).join('')}</select></div>`).join('')}
         </fieldset>
         <button>${t('start')}</button>
       </form></details>
   </section>
-  <section class="card"><h2>${t('stats')}</h2>
-    <div class="kpis"><div><b>${st.games}</b><span>${t('gamesTotal')}</span></div><div><b>${st.avgGameMinutes ?? '—'} ${st.avgGameMinutes != null ? t('min') : ''}</b><span>${t('avgGame')}</span></div></div>
-    ${st.players.length ? `<table><thead><tr><th></th><th>${t('played')}</th><th>${t('wins')}</th><th>${t('avgWin')}</th><th>${t('fastestExit')}</th><th>${t('topProf')}</th></tr></thead><tbody>
+  <section class="sheet">
+    <h2 class="bar">${t('stats')}</h2>
+    <div class="kpis"><div><b>${st.games}</b><span>${t('gamesTotal')}</span></div><div><b>${st.avgGameMinutes != null ? `${st.avgGameMinutes} ${t('min')}` : '—'}</b><span>${t('avgGame')}</span></div></div>
+    ${st.players.length ? `<div class="table-wrap"><table><thead><tr><th></th><th>${t('played')}</th><th>${t('wins')}</th><th>${t('avgWin')} (${t('min')})</th><th>${t('fastestExit')} (${t('min')})</th><th>${t('topProf')}</th></tr></thead><tbody>
       ${st.players.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.played}</td><td>${p.wins}</td><td>${p.avgWinMinutes ?? '—'}</td><td>${p.fastestExitMinutes ?? '—'}</td><td>${p.topProfession ? esc(profName(p.topProfession)) : '—'}</td></tr>`).join('')}
-    </tbody></table><p class="muted small">${t('min')}</p>` : ''}
-  </section></main>`;
+    </tbody></table></div>` : ''}
+  </section>
+  <div class="room-tools">
+    <button id="archive" class="ghost">${r.archived ? t('unarchive') : t('archive')}</button>
+    ${r.isOwner ? `<button id="delete" class="danger">${t('deleteRoom')}</button>` : ''}
+  </div></main>`;
   document.getElementById('copy').onclick = () => navigator.clipboard.writeText(link).then(() => toast(t('copied')), () => prompt('', link));
+  document.getElementById('archive').onclick = async () => {
+    try { await api('POST', `/api/rooms/${id}/archive`, { archived: !r.archived }); location.hash = r.archived ? `#/room/${id}` : '#/'; router(); } catch (e) { showError(e); }
+  };
+  const del = document.getElementById('delete');
+  if (del) del.onclick = async () => {
+    if (!confirm(t('deleteConfirm'))) return;
+    try { stopListening(); await api('DELETE', `/api/rooms/${id}`); toast(t('deleted')); location.hash = '#/'; } catch (e) { showError(e); }
+  };
   const ng = document.getElementById('newgame');
   ng.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -260,8 +293,10 @@ async function renderRoom(id) {
 // ---------- hra ----------
 let selectedPlayer = null;
 let clock = null;
+let config = null;
 async function renderGame(id) {
   const g = await api('GET', `/api/games/${id}`);
+  config ??= await api('GET', '/api/config').catch(() => ({ scan: false }));
   listen(g.roomId, () => renderGame(id).catch(showError));
   const mine = g.players.find((p) => p.userId === me.id);
   const full = g.players.filter((p) => p.state);
@@ -271,22 +306,23 @@ async function renderGame(id) {
   const openDetails = [...app.querySelectorAll('details[data-key][open]')].map((d) => d.dataset.key);
 
   app.innerHTML = `${header(g.name || `#${g.id}`, `#/room/${g.roomId}`)}<main>
-  <section class="card game-bar">
+  <section class="game-bar">
     <span class="badge ${g.status}">${t(g.status)}</span>
     <span>⏱ <b id="clock">${mins(g.seconds)}</b></span>
     <span>${t('banker')}: <b>${esc(g.banker.name)}</b></span>
     ${g.isBanker && g.status !== 'finished' ? `<span class="spacer"></span>
-      ${g.status === 'running' ? `<button data-status="pause" class="ghost">${t('pause')}</button>` : `<button data-status="resume">${t('resume')}</button>`}
-      <button data-status="finish" class="ghost">${t('finish')}</button>` : ''}
+      ${g.status === 'running' ? `<button data-status="pause" class="ghost small">${t('pause')}</button>` : `<button data-status="resume" class="small">${t('resume')}</button>`}
+      <button data-status="finish" class="ghost small">${t('finish')}</button>` : ''}
   </section>
-  ${winner ? `<section class="card win">🏆 ${esc(winner.name)} ${g.winType === 'dream' ? t('wonDream') : g.winType === 'cashflow' ? t('wonCashflow') : t('won')}</section>` : ''}
-  ${g.isBanker ? `<p class="muted">${t('youAreBanker')}</p><div class="tabs">${full.map((p) => `<button data-pick="${p.id}" class="${p.id === selectedPlayer ? 'active' : 'ghost'}">${esc(p.avatar)} ${esc(p.name)}</button>`).join('')}</div>` : ''}
+  ${winner ? `<section class="win">🏆 ${esc(winner.name)} ${g.winType === 'dream' ? t('wonDream') : g.winType === 'cashflow' ? t('wonCashflow') : t('won')}</section>` : ''}
+  ${g.isBanker ? `<p class="muted">${t('youAreBanker')}</p><div class="tabs" role="tablist">${full.map((p) => `<button role="tab" aria-selected="${p.id === selectedPlayer}" data-pick="${p.id}" class="${p.id === selectedPlayer ? 'active' : 'ghost'}">${esc(p.avatar)} ${esc(p.name)}</button>`).join('')}</div>` : ''}
   ${current ? playerCard(current, g) : ''}
-  <section class="card"><h2>${g.isBanker ? t('players') : t('others')}</h2>
+  <section class="sheet">
+    <h2 class="bar">${g.isBanker ? t('players') : t('others')}</h2>
     ${g.players.filter((p) => g.isBanker || p.id !== mine?.id).map((p) => `<div class="other">
-      <span>${esc(p.avatar)} <b>${esc(p.name)}</b> · ${esc(profName(p.profession))}</span>
-      <span class="muted">${p.phase === 'fast' ? `🚀 ${t('fastTrack')}` : `${Math.round(p.progress * 100)} %`}</span>
-      <div class="bar"><i style="width:${p.phase === 'fast' ? 100 : Math.round(p.progress * 100)}%"></i></div></div>`).join('')}
+      <span>${esc(p.avatar)} <b>${esc(p.name)}</b> <span class="muted">${esc(profName(p.profession))}</span></span>
+      <span class="pct">${p.phase === 'fast' ? '🚀' : `${Math.round(p.progress * 100)} %`}</span>
+      ${track(p.phase === 'fast' ? 1 : p.progress, true)}</div>`).join('')}
   </section></main>
   <dialog id="dlg"><form method="dialog" id="dlgform"></form></dialog>`;
 
@@ -303,46 +339,65 @@ async function renderGame(id) {
   app.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => act(g, current, b.dataset.act, b.dataset));
 }
 
+// Postup jako políčka krysího závodu: 24 polí, krysa stojí na dosaženém poli.
+const TRACK = 24;
+function track(progress, small = false) {
+  const pos = Math.min(TRACK, Math.round(progress * TRACK));
+  const cells = Array.from({ length: TRACK }, (_, i) => `<i class="${i < pos ? 'on' : ''} c${i % 6}">${!small && i === Math.max(0, pos - 1) ? '🐀' : ''}</i>`).join('');
+  return `<div class="track ${small ? 'small' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}">${cells}</div>`;
+}
+
 const row = (label, value, cls = '') => `<div class="line ${cls}"><span>${esc(label)}</span><b>${typeof value === 'number' ? money(value) : esc(value)}</b></div>`;
 
 function playerCard(p, g) {
   const s = p.state;
   const done = g.status === 'finished';
-  const btn = (act, label, extra = '') => `<button data-act="${act}" ${extra} ${done ? 'disabled' : ''}>${label}</button>`;
+  const tile = (act, icon, label, color) => `<button class="tile ${color}" data-act="${act}" ${done ? 'disabled' : ''}><span class="ico">${icon}</span>${label}</button>`;
   const rat = s.phase === 'rat';
-  return `<section class="card player">
+  const pct = rat ? s.progress : Math.min(1, (s.fastIncome - s.cfDayIncome) / 50000);
+  const paydayTile = g.isBanker ? tile('payday', '💰', rat ? t('payday') : t('cfDay'), 'gold') : '';
+  return `<section class="sheet player">
     <div class="player-head"><span class="big-avatar">${esc(p.avatar)}</span><div><h2>${esc(p.name)}${p.userId === me.id ? ` (${t('you')})` : ''}</h2>
-      <span class="muted">${esc(profName(p.profession))}${p.dream ? ` · ⭐ ${esc(p.dream)}` : ''} · ${rat ? t('ratRace') : `🚀 ${t('fastTrack')}`}</span></div></div>
+      <span class="muted">${esc(profName(p.profession))}${p.dream ? ` · ⭐ ${esc(p.dream)}` : ''}</span></div>
+      <span class="phase ${rat ? 'rat' : 'fast'}">${rat ? t('ratRace') : t('fastTrack')}</span></div>
+    <div class="cash"><span>${t('cash')}</span><strong>${money(s.cash)}</strong></div>
     <div class="kpis">
-      <div><b>${money(s.cash)}</b><span>${t('cash')}</span></div>
       ${rat ? `<div><b>${money(s.cashflow)}</b><span>${t('cashflow')}</span></div>
-        <div><b>${money(s.passive)} / ${money(s.totalExpenses)}</b><span>${t('passive')} / ${t('expenses')}</span></div>`
+        <div><b>${money(s.passive)}</b><span>${t('passive')}</span></div><div><b>${money(s.totalExpenses)}</b><span>${t('expenses')}</span></div>`
       : `<div><b>${money(s.fastIncome)}</b><span>${t('cfDayIncome')}</span></div><div><b>${money(s.goal)}</b><span>${t('goal')}</span></div>`}
     </div>
-    ${rat ? `<div class="progress"><span>${t('progress')}: <b>${Math.round(s.progress * 100)} %</b></span><div class="bar"><i style="width:${Math.round(s.progress * 100)}%"></i></div></div>`
-      : `<div class="progress"><span>${t('goal')}: <b>${Math.round((s.fastIncome - s.cfDayIncome) / 500)} %</b></span><div class="bar"><i style="width:${Math.min(100, Math.round((s.fastIncome - s.cfDayIncome) / 500))}%"></i></div></div>`}
+    <div class="progress"><span>${rat ? t('progress') : t('goal')}: <b>${Math.round(pct * 100)} %</b></span>${track(pct)}</div>
     ${s.canExit && !done ? `<button data-act="exit" class="exit">${t('exit')}</button>` : ''}
-    <div class="actions">
-      ${rat ? [btn('payday', `💰 ${t('payday')}`), btn('baby', `👶 ${t('baby')}`), btn('downsized', `📉 ${t('downsized')}`), btn('charity', `🤝 ${t('charity')}`),
-        btn('doodad', `🛍 ${t('doodad')}`), btn('buy', `📈 ${t('buy')}`), btn('split', `✂️ ${t('split')}`), btn('loan', `🏦 ${t('loan')}`),
-        btn('repay', `✅ ${t('repay')}`), btn('cash', `± ${t('cashAdj')}`)].join('')
-      : [btn('payday', `💰 ${t('cfDay')}`), btn('fast_buy', `🏢 ${t('fastBuy')}`), btn('dream', `⭐ ${t('buyDream')}`), btn('audit', `🧾 ${t('audit')}`),
-        btn('lawsuit', `⚖️ ${t('lawsuit')}`), btn('divorce', `💔 ${t('divorce')}`)].join('')}
+    <div class="tiles">
+      ${rat ? [paydayTile, tile('buy', '📈', t('buy'), 'green'), tile('doodad', '🛍', t('doodad'), 'pink'), tile('baby', '👶', t('baby'), 'purple'),
+        tile('charity', '🤝', t('charity'), 'orange'), tile('downsized', '📉', t('downsized'), 'slate'), tile('loan', '🏦', t('loan'), 'blue'),
+        tile('repay', '✅', t('repay'), 'blue'), tile('split', '✂️', t('split'), 'green'), tile('cash', '±', t('cashAdj'), 'slate')].join('')
+      : [paydayTile, tile('fast_buy', '🏢', t('fastBuy'), 'green'), tile('dream', '⭐', t('buyDream'), 'gold'), tile('audit', '🧾', t('audit'), 'slate'),
+        tile('lawsuit', '⚖️', t('lawsuit'), 'slate'), tile('divorce', '💔', t('divorce'), 'pink')].join('')}
     </div>
+    ${!g.isBanker ? `<p class="muted small">${t('paydayBanker')}</p>` : ''}
     ${p.events.length && (!done || g.isBanker) ? `<button data-act="undo" class="ghost wide">↩ ${t('undo')}</button>` : ''}
-    <details data-key="statement"><summary>${t('statement')}</summary><div class="statement">
-      <div><h3>${t('income')}</h3>${row(t('salary'), s.salary)}${s.assets.map((a) => row(a.name, a.cashflow)).join('')}${row(t('passive'), s.passive, 'sum')}${row(t('income'), s.totalIncome, 'sum')}</div>
-      <div><h3>${t('expenses')}</h3>${row(t('taxes'), s.taxes)}${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.payments[k])).join('')}
+    <details data-key="statement" class="statement-wrap"><summary>${t('statement')}</summary><div class="statement">
+      <div><h3 class="bar"><span class="n">1</span>${t('income')}</h3>${row(t('salary'), s.salary)}${s.assets.map((a) => row(a.name, a.cashflow)).join('')}${row(t('passive'), s.passive, 'sum')}${row(t('income'), s.totalIncome, 'sum')}</div>
+      <div><h3 class="bar"><span class="n">2</span>${t('expenses')}</h3>${row(t('taxes'), s.taxes)}${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.payments[k])).join('')}
         ${row(t('other'), s.other)}${row(`${t('childExp')} (${s.children} × ${money(s.perChild)})`, s.childExp)}${row(t('bankLoan'), s.bankPay)}${row(t('expenses'), s.totalExpenses, 'sum')}</div>
-      <div><h3>${t('assets')}</h3>${s.assets.map((a) => `<div class="line"><span>${esc(a.name)} <small class="muted">${a.kind === 'stock' ? `${a.qty} × ${money(a.price)}` : `${t('cost')} ${money(a.cost)}`}</small></span>
+      <div><h3 class="bar"><span class="n">3</span>${t('assets')}</h3>${s.assets.map((a) => `<div class="line"><span>${esc(a.name)} <small class="muted">${assetInfo(a)}</small></span>
         ${!done && rat ? `<button class="small" data-act="sell" data-asset="${a.id}">${t('sell')}</button>` : ''}</div>`).join('') || '<p class="muted">—</p>'}
         ${s.fastAssets.map((a) => row(a.name, a.cashflow)).join('')}</div>
-      <div><h3>${t('liabilities')}</h3>${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.debts[k])).join('')}${row(t('bankLoan'), s.bankLoan)}
+      <div><h3 class="bar"><span class="n">4</span>${t('liabilities')}</h3>${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.debts[k])).join('')}${row(t('bankLoan'), s.bankLoan)}
         ${s.assets.filter((a) => a.mortgage).map((a) => row(`${t('mortgageLeft')}: ${a.name}`, a.mortgage)).join('')}</div>
     </div></details>
     <details data-key="history"><summary>${t('history')} (${p.events.length})</summary><ol class="history">
       ${p.events.slice().reverse().map((e) => `<li><span class="muted">${mins(e.gameSeconds)}</span> ${esc(eventLabel(e))}</li>`).join('')}</ol></details>
   </section>`;
+}
+
+function assetInfo(a) {
+  if (a.kind === 'stock') return `${a.qty} × ${money(a.price)}`;
+  const parts = [`${t('cost')} ${money(a.cost)}`];
+  if (a.units) parts.push(`${a.units} ${lang === 'cs' ? 'jed.' : 'units'}`);
+  if (a.share && a.share < 1) parts.push(`${t('share')} ${Math.round(a.share * 1000) / 10} %`);
+  return parts.join(', ');
 }
 
 const EV_LABEL = { payday: 'payday', baby: 'baby', downsized: 'downsized', charity: 'charity', doodad: 'doodad', cash: 'cashAdj', buy: 'buy', sell: 'sell',
@@ -352,6 +407,8 @@ function eventLabel(e) {
   if (e.name) parts.push(e.name);
   if (e.qty) parts.push(`${e.qty} ×`);
   for (const k of ['amount', 'price', 'cost', 'down']) if (e[k] != null) parts.push(money(Number(e[k])));
+  if (e.unitPrice != null) parts.push(`${money(Number(e.unitPrice))} / ${lang === 'cs' ? 'jed.' : 'unit'}`);
+  if (e.share && e.share < 1) parts.push(`(${Math.round(e.share * 1000) / 10} %)`);
   if (e.debt) parts.push(t(e.debt === 'bank' ? 'bankLoan' : e.debt));
   if (e.note) parts.push(`(${e.note})`);
   return parts.join(' ');
@@ -363,7 +420,7 @@ const field = (name, label, type = 'number', extra = '') => `<label>${label}<inp
 function dialog(title, body, onConfirm) {
   const dlg = document.getElementById('dlg');
   const f = document.getElementById('dlgform');
-  f.innerHTML = `<h2>${esc(title)}</h2>${body}<div class="row"><button value="cancel" class="ghost" formnovalidate>${t('cancel')}</button><button value="ok">${t('confirm')}</button></div>`;
+  f.innerHTML = `<h2 class="bar">${esc(title)}</h2>${body}<div class="row end"><button value="cancel" class="ghost" formnovalidate>${t('cancel')}</button><button value="ok">${t('confirm')}</button></div>`;
   f.onsubmit = async (ev) => {
     if (ev.submitter?.value !== 'ok') return;
     ev.preventDefault();
@@ -376,6 +433,94 @@ function dialog(title, body, onConfirm) {
 async function send(g, p, data) {
   await api('POST', `/api/games/${g.id}/events`, { playerId: p.id, ...data });
   await renderGame(g.id);
+}
+
+// Fotka se zmenší v prohlížeči (max 1600 px), aby šla rychle na server.
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => reject(new Error('bad_image'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function buyDialog(g, p) {
+  const others = g.players.filter((x) => x.id !== p.id);
+  const f = dialog(t('buy'), `
+    ${config?.scan ? `<label class="scan button">📷 ${t('scan')}<input type="file" accept="image/*" capture="environment" hidden id="scanfile"></label><p class="muted small" id="scanmsg" aria-live="polite"></p>` : ''}
+    <label>${t('kind')}<select name="kind">${['stock', 'realestate', 'business'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label>
+    ${field('name', t('name'), 'text', 'required')}
+    <div class="stock grid2">${field('qty', t('qty'))}${field('price', t('price'))}</div>
+    <div class="property" hidden>
+      <div class="grid2">${field('cost', t('cost'))}${field('down', t('down'))}</div>
+      <div class="grid2">${field('mortgage', t('mortgage'))}${field('units', t('units'))}</div>
+      ${others.length ? `<label class="check"><input type="checkbox" name="joint"> ${t('joint')}</label>
+      <div class="joint" hidden>${[p, ...others].map((x) => `<label class="share-row"><span>${esc(x.avatar)} ${esc(x.name)}</span><input name="pct_${x.id}" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="0" aria-label="${t('percent')}"><span>%</span></label>`).join('')}</div>` : ''}
+    </div>
+    ${field('cashflow', t('monthlyCf'), 'number', 'value="0"')}`,
+  async (v) => {
+    if (v.joint && v.kind !== 'stock') {
+      const participants = [p, ...others].map((x) => ({ playerId: x.id, percent: Number(v[`pct_${x.id}`] || 0) })).filter((x) => x.percent > 0);
+      const { joint, ...rest } = v;
+      Object.keys(rest).filter((k) => k.startsWith('pct_')).forEach((k) => delete rest[k]);
+      await api('POST', `/api/games/${g.id}/joint`, { ...rest, participants });
+      return renderGame(g.id);
+    }
+    return send(g, p, { type: 'buy', kind: v.kind, name: v.name, qty: v.qty, price: v.price, cost: v.cost, down: v.down, mortgage: v.mortgage, units: v.units, cashflow: v.cashflow });
+  });
+  const toggle = () => { const st = f.kind.value === 'stock'; f.querySelector('.stock').hidden = !st; f.querySelector('.property').hidden = st; };
+  f.kind.onchange = toggle;
+  // hypotéka se předvyplní jako cena − akontace, dokud ji hráč nezmění
+  let mortgageTouched = false;
+  f.mortgage.oninput = () => { mortgageTouched = true; };
+  const autoMortgage = () => { if (!mortgageTouched && f.cost.value && f.down.value) f.mortgage.value = Number(f.cost.value) - Number(f.down.value); };
+  f.cost.oninput = autoMortgage; f.down.oninput = autoMortgage;
+  if (f.joint) f.joint.onchange = () => { f.querySelector('.joint').hidden = !f.joint.checked; };
+  const file = f.querySelector('#scanfile');
+  if (file) file.onchange = async () => {
+    const msg = f.querySelector('#scanmsg');
+    if (!file.files[0]) return;
+    msg.textContent = t('scanning');
+    try {
+      const card = await api('POST', '/api/scan', { image: await shrinkImage(file.files[0]) });
+      if (card.kind !== 'other') f.kind.value = card.kind;
+      toggle();
+      for (const k of ['name', 'qty', 'price', 'cost', 'down', 'mortgage', 'units', 'cashflow']) if (card[k] != null && f[k]) f[k].value = card[k];
+      if (card.mortgage != null) mortgageTouched = true;
+      msg.textContent = `${t('scanned')}${card.note ? ` ${card.note}` : ''}`;
+    } catch (e) { msg.textContent = err(e.message); }
+    file.value = '';
+  };
+}
+
+function sellDialog(g, p, a) {
+  const perUnit = a.kind !== 'stock' && a.units > 1;
+  const body = a.kind === 'stock'
+    ? `${field('qty', `${t('qty')} (max ${a.qty})`, 'number', `required min="1" max="${a.qty}" value="${a.qty}"`)}${field('price', t('price'), 'number', 'required')}`
+    : `${perUnit ? `${field('unitPrice', `${t('unitPrice')} × ${a.units}`, 'number', 'required')}` : field('price', t('sellPrice'), 'number', 'required')}
+      <p class="muted small" id="sellcalc"></p>${a.jointId ? `<p class="muted small">${t('sellJoint')}</p>` : ''}`;
+  const f = dialog(`${t('sell')}: ${a.name}`, body, async (v) => {
+    if (a.jointId) { await api('POST', `/api/games/${g.id}/joint-sell`, { jointId: a.jointId, ...v }); return renderGame(g.id); }
+    return send(g, p, { type: 'sell', assetId: a.id, ...v });
+  });
+  const calc = f.querySelector('#sellcalc');
+  if (calc) {
+    const inp = f.unitPrice || f.price;
+    const upd = () => {
+      const total = Number(inp.value || 0) * (perUnit ? a.units : 1);
+      const mine = Math.round(total * (a.share ?? 1)) - a.mortgage;
+      calc.textContent = `${perUnit ? `${money(total)} · ` : ''}− ${t('mortgageLeft')} ${money(a.mortgage)} = ${money(mine)}`;
+    };
+    inp.oninput = upd; upd();
+  }
 }
 
 function act(g, p, type, data) {
@@ -400,23 +545,8 @@ function act(g, p, type, data) {
       f.debt.onchange = toggle; toggle();
       return;
     }
-    case 'buy': {
-      const f = dialog(t('buy'), `<label>${t('kind')}<select name="kind">${['stock', 'realestate', 'business'].map((k) => `<option value="${k}">${t(k)}</option>`).join('')}</select></label>
-        ${field('name', t('name'), 'text', 'required')}
-        <div class="stock">${field('qty', t('qty'))}${field('price', t('price'))}</div>
-        <div class="property" hidden>${field('cost', t('cost'))}${field('down', t('down'))}</div>
-        ${field('cashflow', t('monthlyCf'), 'number', 'value="0"')}`, (v) => send(g, p, { type, ...v }));
-      const toggle = () => { const st = f.kind.value === 'stock'; f.querySelector('.stock').hidden = !st; f.querySelector('.property').hidden = st; };
-      f.kind.onchange = toggle;
-      return;
-    }
-    case 'sell': {
-      const a = s.assets.find((x) => x.id === Number(data.asset));
-      const body = a.kind === 'stock'
-        ? `${field('qty', `${t('qty')} (max ${a.qty})`, 'number', `required min="1" max="${a.qty}" value="${a.qty}"`)}${field('price', t('price'), 'number', 'required')}`
-        : field('price', t('sellPrice'), 'number', 'required') + `<p class="muted small">− ${t('mortgageLeft')} ${money(a.mortgage)}</p>`;
-      return dialog(`${t('sell')}: ${a.name}`, body, (v) => send(g, p, { type, assetId: a.id, ...v }));
-    }
+    case 'buy': return buyDialog(g, p);
+    case 'sell': return sellDialog(g, p, s.assets.find((x) => x.id === Number(data.asset)));
     case 'fast_buy': return dialog(t('fastBuy'), field('name', t('name'), 'text', 'required') + field('down', t('down'), 'number', 'required') + field('cashflow', t('monthlyCf'), 'number', 'required'), (v) => send(g, p, { type, ...v }));
     case 'dream': return dialog(t('buyDream'), field('cost', t('cost'), 'number', 'required'), (v) => send(g, p, { type, ...v }));
   }

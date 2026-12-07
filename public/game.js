@@ -71,9 +71,16 @@ export function computeState(professionId, events = []) {
           s.cash -= qty * price;
           s.assets.push({ id: i, kind, name: String(e.name || '?'), qty, price, cashflow: num(e.cashflow || 0) });
         } else if (kind === 'realestate' || kind === 'business') {
+          // share < 1 = společný nákup: hráč platí a vlastní jen svůj podíl
+          const share = e.share == null ? 1 : Number(e.share);
+          if (!(share > 0 && share <= 1)) throw new GameError('bad_share');
           const cost = num(e.cost), down = num(e.down);
-          s.cash -= down;
-          s.assets.push({ id: i, kind, name: String(e.name || '?'), cost, down, mortgage: cost - down, cashflow: num(e.cashflow || 0) });
+          const mortgage = e.mortgage == null ? cost - down : num(e.mortgage);
+          s.cash -= Math.round(down * share);
+          s.assets.push({
+            id: i, kind, name: String(e.name || '?'), cost, down, units: num(e.units || 0), share, jointId: e.jointId || null,
+            mortgage: Math.round(mortgage * share), cashflow: Math.round(num(e.cashflow || 0) * share),
+          });
         } else throw new GameError('bad_kind');
         break;
       }
@@ -88,7 +95,9 @@ export function computeState(professionId, events = []) {
           a.qty -= qty;
           if (a.qty === 0) s.assets.splice(s.assets.indexOf(a), 1);
         } else {
-          s.cash += num(e.price) - a.mortgage;
+          // cena za celou nemovitost, nebo za jednotku × počet jednotek (bytové domy)
+          const total = e.unitPrice != null ? num(e.unitPrice) * (a.units || 1) : num(e.price);
+          s.cash += Math.round(total * (a.share ?? 1)) - a.mortgage;
           s.assets.splice(s.assets.indexOf(a), 1);
         }
         break;

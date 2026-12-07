@@ -28,3 +28,15 @@ ev.push({ type: 'payday' }); assert.equal(st().cash, 100360);
 ev.push({ type: 'fast_buy', name: 'Franšíza', down: 100000, cashflow: 50000 }); assert.equal(st().won, 'cashflow');
 assert.throws(() => computeState('janitor', [...ev, { type: 'baby' }]), /not_rat/);
 console.log('OK');
+// Hypotéka, jednotky, společný nákup
+{
+  const ev = [{ type: 'cash', amount: 100000 },
+    { type: 'buy', kind: 'realestate', name: '64 bytů', cost: 1500000, down: 100000, mortgage: 1400000, units: 64, cashflow: 8000, share: 0.25, jointId: 'j1' }];
+  const s1 = computeState('doctor', ev);
+  assert.equal(s1.cash, 3950 + 100000 - 25000); assert.equal(s1.passive, 2000); assert.equal(s1.assets[0].mortgage, 350000);
+  ev.push({ type: 'sell', assetId: 1, unitPrice: 23000 });
+  assert.equal(computeState('doctor', ev).cash, 78950 + Math.round(64 * 23000 * 0.25) - 350000);
+  const s2 = computeState('doctor', [{ type: 'cash', amount: 5000 }, { type: 'buy', kind: 'realestate', name: 'Byt', cost: 50000, down: 5000, mortgage: 40000, cashflow: 100 }]);
+  assert.equal(s2.assets[0].mortgage, 40000);
+}
+console.log('OK 2');

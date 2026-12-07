@@ -2,7 +2,7 @@
 
 Doprovodná aplikace k deskové hře Cashflow: každý hráč má v telefonu svůj finanční výkaz, bankéř vidí všechny karty, místnosti drží hry a statistiky. Čeština a angličtina.
 
-Nemá žádné závislosti: stačí Node.js 22.13 nebo novější (databáze SQLite je vestavěná v Node.js).
+Stačí Node.js 22.13 nebo novější (databáze SQLite je vestavěná v Node.js). Jediná knihovna je `@anthropic-ai/sdk` pro čtení karet z fotky.
 
 ## Spuštění na serveru přes Docker (doporučeno)
 
@@ -22,11 +22,22 @@ Aktualizace: nahraj nové soubory a znovu spusť `docker compose up -d --build`.
 
 ```
 node --version        # musí být 22.13 nebo vyšší
+npm ci --omit=dev     # nainstaluje knihovnu pro čtení fotek
 npm test              # kontrola herní logiky
 npm start             # spustí server na portu 3000
 ```
 
 Proměnné prostředí: `PORT` (výchozí 3000), `DB_PATH` (výchozí `./data/cashflow.db`), `COOKIE_SECURE=1` za HTTPS.
+
+## Čtení karet z fotky (volitelné)
+
+Tlačítko „📷 Vyfotit kartu“ v okně Koupit pošle fotku karty Claudovi a ten vyplní políčka (cena, záloha, hypotéka, jednotky, cash flow). Potřebuje API klíč:
+
+1. Na https://console.anthropic.com si založ účet, nabij kredit a vytvoř API klíč.
+2. Vedle `docker-compose.yml` vytvoř soubor `.env` s řádkem `ANTHROPIC_API_KEY=sk-ant-...`
+3. `docker compose up -d --build`
+
+Bez klíče aplikace funguje normálně, jen tlačítko pro fotku není vidět. Jedna fotka stojí zhruba pár centů.
 
 ## HTTPS (potřeba pro instalaci do telefonu)
 
@@ -46,4 +57,8 @@ a pak v `docker-compose.yml` nastav `COOKIE_SECURE: "1"`.
 2. Jeden založí místnost a pošle ostatním kód nebo odkaz.
 3. V místnosti „Nová hra“: vybere se bankéř (může i hrát), hráči a povolání (nebo náhodně).
 4. Během hry každý zapisuje ve svém telefonu, co se stalo na desce. Výkaz se přepočítá sám, chyby jde vrátit tlačítkem „Vrátit poslední krok“.
-5. Hráč, který koupí sen nebo dosáhne cíle +50 000 $, automaticky vyhrává. Bankéř může hru pozastavit, pokračovat nebo ukončit ručně.
+5. Výplatu posílá hráčům jen bankéř (dlaždice Výplata u karty hráče).
+6. Společný nákup: v okně Koupit zaškrtni „Koupit společně“ a zadej procenta hráčů (součet 100 %). Záloha, hypotéka i cash flow se rozpočítají, každý vidí svůj podíl v aktivech. Prodej společné věci rozdělí peníze stejně.
+7. Bytové domy: zadej počet jednotek, při prodeji pak cenu za jednotku (např. 64 × 23 000 $).
+8. Majitel místnosti ji může smazat, každý člen si ji může archivovat do profilu.
+9. Hráč, který koupí sen nebo dosáhne cíle +50 000 $, automaticky vyhrává. Bankéř může hru pozastavit, pokračovat nebo ukončit ručně.
