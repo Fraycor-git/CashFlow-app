@@ -322,7 +322,7 @@ async function renderGame(id) {
     ${g.players.filter((p) => g.isBanker || p.id !== mine?.id).map((p) => `<div class="other">
       <span>${esc(p.avatar)} <b>${esc(p.name)}</b> <span class="muted">${esc(profName(p.profession))}</span></span>
       <span class="pct">${p.phase === 'fast' ? '🚀' : `${Math.round(p.progress * 100)} %`}</span>
-      ${track(p.phase === 'fast' ? 1 : p.progress, true)}</div>`).join('')}
+      ${track(p.phase === 'fast' ? 1 : p.progress)}</div>`).join('')}
   </section></main>
   <dialog id="dlg"><form method="dialog" id="dlgform"></form></dialog>`;
 
@@ -339,12 +339,21 @@ async function renderGame(id) {
   app.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => act(g, current, b.dataset.act, b.dataset));
 }
 
-// Postup jako políčka krysího závodu: 24 polí, krysa stojí na dosaženém poli.
+// Postup: malý pruh u ostatních hráčů, velký kruh krysího závodu (jako herní plán) u karty hráče.
 const TRACK = 24;
-function track(progress, small = false) {
+function track(progress) {
   const pos = Math.min(TRACK, Math.round(progress * TRACK));
-  const cells = Array.from({ length: TRACK }, (_, i) => `<i class="${i < pos ? 'on' : ''} c${i % 6}">${!small && i === Math.max(0, pos - 1) ? '🐀' : ''}</i>`).join('');
-  return `<div class="track ${small ? 'small' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}">${cells}</div>`;
+  const cells = Array.from({ length: TRACK }, (_, i) => `<i class="${i < pos ? 'on' : ''} c${i % 6}"></i>`).join('');
+  return `<div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}">${cells}</div>`;
+}
+function ring(progress, center) {
+  const pos = Math.min(TRACK, Math.round(progress * TRACK)), R = 86, step = 360 / TRACK;
+  const pt = (deg, r = R) => { const a = (deg - 90) * Math.PI / 180; return `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`; };
+  const segs = Array.from({ length: TRACK }, (_, i) => `<path class="${i < pos ? 'on' : ''} c${i % 6}" d="M ${pt(i * step + 1.6)} A ${R} ${R} 0 0 1 ${pt((i + 1) * step - 1.6)}"/>`).join('');
+  const [rx, ry] = pt(Math.max(0, pos - .5) * step).split(' ');
+  return `<div class="ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}">
+    <svg viewBox="0 0 200 200" aria-hidden="true">${segs}<circle class="rat-dot" cx="${rx}" cy="${ry}" r="13"/><text x="${rx}" y="${ry}" dy=".35em" text-anchor="middle">🐀</text></svg>
+    <div class="ring-c">${center}</div></div>`;
 }
 
 const row = (label, value, cls = '') => `<div class="line ${cls}"><span>${esc(label)}</span><b>${typeof value === 'number' ? money(value) : esc(value)}</b></div>`;
@@ -360,13 +369,14 @@ function playerCard(p, g) {
     <div class="player-head"><span class="big-avatar">${esc(p.avatar)}</span><div><h2>${esc(p.name)}${p.userId === me.id ? ` (${t('you')})` : ''}</h2>
       <span class="muted">${esc(profName(p.profession))}${p.dream ? ` · ⭐ ${esc(p.dream)}` : ''}</span></div>
       <span class="phase ${rat ? 'rat' : 'fast'}">${rat ? t('ratRace') : t('fastTrack')}</span></div>
-    <div class="cash"><span>${t('cash')}</span><strong>${money(s.cash)}</strong></div>
-    <div class="kpis">
-      ${rat ? `<div><b>${money(s.cashflow)}</b><span>${t('cashflow')}</span></div>
-        <div><b>${money(s.passive)}</b><span>${t('passive')}</span></div><div><b>${money(s.totalExpenses)}</b><span>${t('expenses')}</span></div>`
-      : `<div><b>${money(s.fastIncome)}</b><span>${t('cfDayIncome')}</span></div><div><b>${money(s.goal)}</b><span>${t('goal')}</span></div>`}
+    <div class="hero">
+      ${ring(pct, `<span>${t('cash')}</span><strong>${money(s.cash)}</strong><em>${rat ? t('progress') : t('goal')} ${Math.round(pct * 100)} %</em>`)}
+      <div class="kpis">
+      ${rat ? `<div class="k-cf"><b>${money(s.cashflow)}</b><span>${t('cashflow')}</span></div>
+        <div class="k-pas"><b>${money(s.passive)}</b><span>${t('passive')}</span></div><div class="k-exp"><b>${money(s.totalExpenses)}</b><span>${t('expenses')}</span></div>`
+      : `<div class="k-cf"><b>${money(s.fastIncome)}</b><span>${t('cfDayIncome')}</span></div><div class="k-pas"><b>${money(s.goal)}</b><span>${t('goal')}</span></div>`}
+      </div>
     </div>
-    <div class="progress"><span>${rat ? t('progress') : t('goal')}: <b>${Math.round(pct * 100)} %</b></span>${track(pct)}</div>
     ${s.canExit && !done ? `<button data-act="exit" class="exit">${t('exit')}</button>` : ''}
     <div class="tiles">
       ${rat ? [paydayTile, tile('buy', '📈', t('buy'), 'green'), tile('doodad', '🛍', t('doodad'), 'pink'), tile('baby', '👶', t('baby'), 'purple'),
