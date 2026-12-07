@@ -17,7 +17,7 @@ const T = {
     cash: 'Hotovost', cashflow: 'Měsíční cash flow', passive: 'Pasivní příjem', expenses: 'Celkové výdaje', progress: 'Postup z krysího závodu',
     ratRace: 'Krysí závod', fastTrack: 'Rychlá dráha', payday: 'Výplata', baby: 'Dítě', downsized: 'Propuštění', charity: 'Charita',
     doodad: 'Doodad', buy: 'Koupit', sell: 'Prodat', split: 'Split akcií', loan: 'Půjčka', repay: 'Splatit', cashAdj: 'Úprava hotovosti',
-    exit: 'Vystoupit z krysího závodu!', undo: 'Vrátit poslední krok', cfDay: 'CASHFLOW den', fastBuy: 'Koupit podnik', buyDream: 'Koupit sen',
+    exit: 'Vystoupit z krysího závodu!', undo: 'Vrátit poslední krok', cfDay: 'CASHFLOW den', fastBuy: 'Koupit podnik', buyDream: 'Koupit sen', myDream: 'Sen', dreamName: 'Sen (např. dům u moře)', dreamCost: 'Cena snu ($)', editDream: 'Upravit sen', noDream: 'Zadej svůj sen', dreamHint: 'Sen z modrého oblaku na rychlodráze. Koupí ho vyhraješ.',
     audit: 'Daňová kontrola', lawsuit: 'Soudní spor', divorce: 'Rozvod', goal: 'Cíl', cfDayIncome: 'Příjem v CASHFLOW den',
     statement: 'Finanční výkaz', income: 'Příjmy', salary: 'Mzda', taxes: 'Daně', mortgage: 'Hypotéka', school: 'Úvěr na studium', car: 'Auto',
     card: 'Kreditní karty', other: 'Ostatní výdaje', childExp: 'Výdaje na děti', children: 'Děti', bankLoan: 'Bankovní půjčka', assets: 'Aktiva',
@@ -58,7 +58,7 @@ const T = {
     cash: 'Cash', cashflow: 'Monthly cash flow', passive: 'Passive income', expenses: 'Total expenses', progress: 'Progress out of the Rat Race',
     ratRace: 'Rat Race', fastTrack: 'Fast Track', payday: 'Payday', baby: 'Baby', downsized: 'Downsized', charity: 'Charity',
     doodad: 'Doodad', buy: 'Buy', sell: 'Sell', split: 'Stock split', loan: 'Loan', repay: 'Repay', cashAdj: 'Cash adjustment',
-    exit: 'Exit the Rat Race!', undo: 'Undo last step', cfDay: 'CASHFLOW Day', fastBuy: 'Buy business', buyDream: 'Buy dream',
+    exit: 'Exit the Rat Race!', undo: 'Undo last step', cfDay: 'CASHFLOW Day', fastBuy: 'Buy business', buyDream: 'Buy dream', myDream: 'Dream', dreamName: 'Dream (e.g. house by the sea)', dreamCost: 'Dream cost ($)', editDream: 'Edit dream', noDream: 'Set your dream', dreamHint: 'The dream from the blue cloud on the Fast Track. Buy it to win.',
     audit: 'Tax audit', lawsuit: 'Lawsuit', divorce: 'Divorce', goal: 'Goal', cfDayIncome: 'CASHFLOW Day income',
     statement: 'Financial statement', income: 'Income', salary: 'Salary', taxes: 'Taxes', mortgage: 'Mortgage', school: 'School loan', car: 'Car',
     card: 'Credit cards', other: 'Other expenses', childExp: 'Child expenses', children: 'Children', bankLoan: 'Bank loan', assets: 'Assets',
@@ -269,7 +269,8 @@ async function renderRoom(id) {
         <label>${t('banker')}<select name="bankerId">${r.members.map((m) => `<option value="${m.id}" ${m.id === me.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
         <fieldset><legend>${t('players')}</legend>
           ${r.members.map((m) => `<div class="player-pick"><label><input type="checkbox" name="p_${m.id}" checked> ${av(m)} ${esc(m.name)}</label>
-            <select name="prof_${m.id}" aria-label="${t('profession')}"><option value="">${t('random')}</option>${PROFESSIONS.map((p) => `<option value="${p.id}">${esc(p[lang])}</option>`).join('')}</select></div>`).join('')}
+            <select name="prof_${m.id}" aria-label="${t('profession')}"><option value="">${t('random')}</option>${PROFESSIONS.map((p) => `<option value="${p.id}">${esc(p[lang])}</option>`).join('')}</select></div>
+            <div class="dream-pick"><input name="dream_${m.id}" value="${esc(m.dream || '')}" placeholder="⭐ ${t('dreamName')}" aria-label="${t('dreamName')}"><input name="dcost_${m.id}" type="number" inputmode="numeric" min="0" placeholder="${t('dreamCost')}" aria-label="${t('dreamCost')}"></div>`).join('')}
         </fieldset>
         <button>${t('start')}</button>
       </form></details>
@@ -298,7 +299,7 @@ async function renderRoom(id) {
   ng.onsubmit = async (ev) => {
     ev.preventDefault();
     const f = form(ng);
-    const players = r.members.filter((m) => f[`p_${m.id}`]).map((m) => ({ userId: m.id, profession: f[`prof_${m.id}`] }));
+    const players = r.members.filter((m) => f[`p_${m.id}`]).map((m) => ({ userId: m.id, profession: f[`prof_${m.id}`], dream: f[`dream_${m.id}`], dreamCost: f[`dcost_${m.id}`] }));
     try { const g = await api('POST', `/api/rooms/${id}/games`, { name: f.name, bankerId: Number(f.bankerId), players }); location.hash = `#/game/${g.id}`; }
     catch (e) { showError(e); }
   };
@@ -381,8 +382,10 @@ function playerCard(p, g) {
   const paydayTile = g.isBanker ? tile('payday', '💰', rat ? t('payday') : t('cfDay'), 'gold') : '';
   return `<div class="split"><section class="sheet player">
     <div class="player-head"><span class="big-avatar">${av(p)}</span><div><h2>${esc(p.name)}${p.userId === me.id ? ` (${t('you')})` : ''}</h2>
-      <span class="muted">${esc(profName(p.profession))}${p.dream ? ` · ⭐ ${esc(p.dream)}` : ''}</span></div>
+      <span class="muted">${esc(profName(p.profession))}</span></div>
       <span class="phase ${rat ? 'rat' : 'fast'}">${rat ? t('ratRace') : t('fastTrack')}</span></div>
+    <div class="dream ${rat ? '' : 'big'}"><span>⭐ ${t('myDream')}: <b>${p.dream ? esc(p.dream) : t('noDream')}</b>${p.dreamCost ? ` · ${money(p.dreamCost)}` : ''}${!rat && p.dreamCost ? ` · ${Math.min(100, Math.max(0, Math.round(s.cash / p.dreamCost * 100)))} %` : ''}</span>
+      <button class="small ghost" data-act="editdream">✏️ ${t('editDream')}</button></div>
     <div class="hero">
       ${ring(pct, `<span>${t('cash')}</span><strong>${money(s.cash)}</strong><em>${rat ? t('progress') : t('goal')} ${Math.round(pct * 100)} %</em>`)}
       <div class="kpis">
@@ -603,7 +606,9 @@ function act(g, p, type, data) {
       (v) => send(g, p, { type, name: v.name, down: v.down, cashflow: v.cashflow, mentorPlayerId: v.mentorPlayerId || undefined }));
     }
     case 'bankrupt_sell': return send(g, p, { type, assetId: Number(data.asset) }).catch(showError);
-    case 'dream': return dialog(t('buyDream'), field('cost', t('cost'), 'number', 'required'), (v) => send(g, p, { type, ...v }));
+    case 'editdream': return dialog(t('editDream'), field('dream', t('dreamName'), 'text', `value="${esc(p.dream || '')}"`) + `<p class="muted small">${t('dreamHint')}</p>` + field('dreamCost', t('dreamCost'), 'number', `min="0" value="${p.dreamCost || ''}"`),
+      async (v) => { await api('POST', `/api/games/${g.id}/players/${p.id}`, { dream: v.dream, dreamCost: v.dreamCost || 0 }); await renderGame(g.id); });
+    case 'dream': return dialog(`${t('buyDream')}${p.dream ? `: ${p.dream}` : ''}`, field('cost', t('cost'), 'number', `required value="${p.dreamCost || ''}"`), (v) => send(g, p, { type, ...v }));
   }
 }
 

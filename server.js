@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, player_id INTEGER NOT 
 
 try { db.exec('ALTER TABLE members ADD COLUMN archived INTEGER DEFAULT 0'); } catch { /* sloupec už existuje */ }
 try { db.exec('ALTER TABLE users ADD COLUMN photo BLOB'); db.exec('ALTER TABLE users ADD COLUMN photo_v INTEGER'); } catch { /* sloupce už existují */ }
+try { db.exec('ALTER TABLE players ADD COLUMN dream_cost INTEGER DEFAULT 0'); } catch { /* sloupec už existuje */ }
 
 const q = (sql) => db.prepare(sql);
 const now = () => Date.now();
@@ -109,7 +110,7 @@ function gameView(gameId, user) {
       const state = computeState(p.profession, events.map((e) => JSON.parse(e.data)));
       const base = {
         id: p.id, userId: p.user_id, name: displayName(p), avatar: p.avatar, photo: photoUrl({ id: p.user_id, photo_v: p.photo_v }), profession: p.profession,
-        dream: p.dream, phase: state.phase, progress: state.progress, won: state.won,
+        dream: p.dream, dreamCost: p.dream_cost || 0, phase: state.phase, progress: state.progress, won: state.won,
       };
       if (!isBanker && p.user_id !== user.id) return base; // spoluhráč: jen jméno, povolání, postup
       return { ...base, state, events: events.map((e) => ({ id: e.id, ...JSON.parse(e.data), gameSeconds: e.game_seconds })) };
@@ -264,7 +265,7 @@ route('GET', '/api/rooms/:id', true, ({ user, params }) => {
   const r = q('SELECT * FROM rooms WHERE id=?').get(params.id) || fail(404, 'not_found');
   requireMember(r.id, user);
   const members = q('SELECT u.* FROM users u JOIN members m ON m.user_id=u.id WHERE m.room_id=? ORDER BY u.first_name').all(r.id)
-    .map((u) => ({ id: u.id, name: displayName(u), avatar: u.avatar, photo: photoUrl(u), experience: u.experience }));
+    .map((u) => ({ id: u.id, name: displayName(u), avatar: u.avatar, photo: photoUrl(u), experience: u.experience, dream: u.dream }));
   const games = q('SELECT * FROM games WHERE room_id=? ORDER BY id DESC').all(r.id).map((g) => ({
     id: g.id, name: g.name, status: g.status, seconds: gameSeconds(g), winnerId: g.winner_id, created: g.created,
     players: q('SELECT p.user_id FROM players p WHERE game_id=?').all(g.id).map((p) => p.user_id), bankerId: g.banker_id,
@@ -295,7 +296,7 @@ route('POST', '/api/rooms/:id/games', true, ({ user, params, body }) => {
       }
       taken.push(prof);
       const dream = str(p.dream, 80) || q('SELECT dream FROM users WHERE id=?').get(Number(p.userId))?.dream || '';
-      q('INSERT INTO players(game_id,user_id,profession,dream) VALUES(?,?,?,?)').run(gid, Number(p.userId), prof, dream);
+      q('INSERT INTO players(game_id,user_id,profession,dream,dream_cost) VALUES(?,?,?,?,?)').run(gid, Number(p.userId), prof, dream, Math.max(0, Math.round(Number(p.dreamCost) || 0)));
     }
     db.exec('COMMIT');
     notify(roomId);
@@ -359,13 +360,16 @@ route('POST', '/api/games/:id/undo', true, ({ user, params, body }) => {
 });
 
 route('POST', '/api/games/:id/players/:pid', true, ({ user, params, body }) => {
-  // změna povolání/snu jen před první událostí
+  // povolání jde změnit jen před první událostí, sen (název a cena) kdykoli
   const g = loadGame(Number(params.id), user);
   const p = loadPlayer(g, Number(params.pid), user);
-  if (playerEvents(p.id).length) fail(409, 'already_started');
-  if (body.profession && !profession(body.profession)) fail(400, 'no_profession');
-  q('UPDATE players SET profession=COALESCE(?,profession), dream=COALESCE(?,dream) WHERE id=?')
-    .run(body.profession || null, body.dream != null ? str(body.dream, 80) : null, p.id);
+  if (body.profession) {
+    if (playerEvents(p.id).length) fail(409, 'already_started');
+    if (!profession(body.profession)) fail(400, 'no_profession');
+  }
+  q('UPDATE players SET profession=COALESCE(?,profession), dream=COALESCE(?,dream), dream_cost=COALESCE(?,dream_cost) WHERE id=?')
+    .run(body.profession || null, body.dream != null ? str(body.dream, 80) : null,
+      body.dreamCost != null ? Math.max(0, Math.round(Number(body.dreamCost) || 0)) : null, p.id);
   notify(g.room_id);
   return gameView(g.id, user);
 });
