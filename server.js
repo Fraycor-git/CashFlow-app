@@ -1,0 +1,380 @@
+// Cashflow doprovodná aplikace: server bez závislostí (Node 22+, vestavěné SQLite).
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { computeState, profession, PROFESSIONS, GameError } from './public/game.js';
+
+const PORT = Number(process.env.PORT || 3000);
+const DB_PATH = process.env.DB_PATH || './data/cashflow.db';
+const SECURE_COOKIE = process.env.COOKIE_SECURE === '1';
+const PUBLIC = path.resolve('public');
+
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
+db.exec(`
+PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, pass TEXT NOT NULL,
+  first_name TEXT NOT NULL, last_name TEXT NOT NULL, nickname TEXT, avatar TEXT, experience TEXT,
+  dream TEXT, about TEXT, lang TEXT DEFAULT 'cs', created INTEGER);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, created INTEGER);
+CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, owner_id INTEGER REFERENCES users, created INTEGER);
+CREATE TABLE IF NOT EXISTS members(room_id INTEGER REFERENCES rooms ON DELETE CASCADE, user_id INTEGER REFERENCES users ON DELETE CASCADE, PRIMARY KEY(room_id, user_id));
+CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY, room_id INTEGER NOT NULL REFERENCES rooms ON DELETE CASCADE, name TEXT,
+  banker_id INTEGER REFERENCES users, status TEXT NOT NULL DEFAULT 'running', active_seconds INTEGER DEFAULT 0,
+  resumed_at INTEGER, winner_id INTEGER, win_type TEXT, created INTEGER, finished INTEGER);
+CREATE TABLE IF NOT EXISTS players(id INTEGER PRIMARY KEY, game_id INTEGER NOT NULL REFERENCES games ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users, profession TEXT NOT NULL, dream TEXT, UNIQUE(game_id, user_id));
+CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players ON DELETE CASCADE,
+  data TEXT NOT NULL, game_seconds INTEGER, author_id INTEGER, created INTEGER);
+`);
+
+const q = (sql) => db.prepare(sql);
+const now = () => Date.now();
+
+// ---------- hesla a relace ----------
+const hashPass = (pw) => {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`;
+};
+const checkPass = (pw, stored) => {
+  const [salt, hash] = stored.split(':');
+  const a = Buffer.from(hash, 'hex'), b = crypto.scryptSync(pw, salt, 64);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+const cookie = (token, maxAge) =>
+  `sid=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${SECURE_COOKIE ? '; Secure' : ''}`;
+
+// ---------- pomocníci ----------
+class HttpError extends Error { constructor(status, code) { super(code); this.status = status; } }
+const fail = (status, code) => { throw new HttpError(status, code); };
+const str = (v, max = 200) => (v == null ? '' : String(v).trim().slice(0, max));
+const displayName = (u) => u.nickname || `${u.first_name} ${u.last_name}`;
+const PROFILE_FIELDS = ['first_name', 'last_name', 'nickname', 'avatar', 'experience', 'dream', 'about', 'lang'];
+const publicUser = (u) => ({ id: u.id, email: u.email, ...Object.fromEntries(PROFILE_FIELDS.map((f) => [f, u[f]])), name: displayName(u) });
+
+const isMember = (roomId, userId) => !!q('SELECT 1 FROM members WHERE room_id=? AND user_id=?').get(roomId, userId);
+const requireMember = (roomId, user) => { if (!isMember(roomId, user.id)) fail(403, 'not_member'); };
+const gameSeconds = (g) => g.active_seconds + (g.resumed_at ? Math.floor((now() - g.resumed_at) / 1000) : 0);
+const playerEvents = (pid) => q('SELECT * FROM events WHERE player_id=? ORDER BY id').all(pid);
+
+// ---------- živé změny (Server-Sent Events) ----------
+const streams = new Map(); // roomId -> Set(res)
+const notify = (roomId) => {
+  for (const res of streams.get(roomId) || []) res.write(`data: changed\n\n`);
+};
+
+// ---------- statistiky ----------
+function statsFor(where, args) {
+  // where filtruje dokončené hry (např. room_id=?)
+  const games = q(`SELECT * FROM games WHERE status='finished' AND ${where}`).all(...args);
+  const per = new Map();
+  for (const g of games) {
+    for (const p of q('SELECT p.*, u.nickname, u.first_name, u.last_name FROM players p JOIN users u ON u.id=p.user_id WHERE game_id=?').all(g.id)) {
+      const r = per.get(p.user_id) || { userId: p.user_id, name: displayName(p), played: 0, wins: 0, winMinutes: [], fastestExit: null, professions: {} };
+      r.played++;
+      r.professions[p.profession] = (r.professions[p.profession] || 0) + 1;
+      if (g.winner_id === p.user_id) { r.wins++; r.winMinutes.push(g.active_seconds / 60); }
+      const exit = q(`SELECT game_seconds FROM events WHERE player_id=? AND json_extract(data,'$.type')='exit'`).get(p.id);
+      if (exit && (r.fastestExit == null || exit.game_seconds < r.fastestExit)) r.fastestExit = exit.game_seconds;
+      per.set(p.user_id, r);
+    }
+  }
+  const players = [...per.values()].map((r) => ({
+    userId: r.userId, name: r.name, played: r.played, wins: r.wins,
+    avgWinMinutes: r.winMinutes.length ? Math.round(r.winMinutes.reduce((a, b) => a + b, 0) / r.winMinutes.length) : null,
+    fastestExitMinutes: r.fastestExit == null ? null : Math.round(r.fastestExit / 60),
+    topProfession: Object.entries(r.professions).sort((a, b) => b[1] - a[1])[0]?.[0] || null,
+  })).sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name));
+  const avgGameMinutes = games.length ? Math.round(games.reduce((a, g) => a + g.active_seconds, 0) / games.length / 60) : null;
+  return { games: games.length, avgGameMinutes, players };
+}
+
+// ---------- pohled na hru podle role ----------
+function gameView(gameId, user) {
+  const g = q('SELECT * FROM games WHERE id=?').get(gameId) || fail(404, 'not_found');
+  requireMember(g.room_id, user);
+  const isBanker = g.banker_id === user.id;
+  const banker = q('SELECT * FROM users WHERE id=?').get(g.banker_id);
+  const players = q('SELECT p.*, u.nickname, u.first_name, u.last_name, u.avatar FROM players p JOIN users u ON u.id=p.user_id WHERE game_id=? ORDER BY p.id').all(g.id)
+    .map((p) => {
+      const events = playerEvents(p.id);
+      const state = computeState(p.profession, events.map((e) => JSON.parse(e.data)));
+      const base = {
+        id: p.id, userId: p.user_id, name: displayName(p), avatar: p.avatar, profession: p.profession,
+        dream: p.dream, phase: state.phase, progress: state.progress, won: state.won,
+      };
+      if (!isBanker && p.user_id !== user.id) return base; // spoluhráč: jen jméno, povolání, postup
+      return { ...base, state, events: events.map((e) => ({ id: e.id, ...JSON.parse(e.data), gameSeconds: e.game_seconds })) };
+    });
+  return {
+    id: g.id, roomId: g.room_id, name: g.name, status: g.status, seconds: gameSeconds(g),
+    banker: { id: banker.id, name: displayName(banker) }, isBanker,
+    winnerId: g.winner_id, winType: g.win_type, players,
+  };
+}
+
+function addEvent(g, player, data, user) {
+  if (g.status === 'finished') fail(409, 'finished');
+  const events = playerEvents(player.id).map((e) => JSON.parse(e.data));
+  let state;
+  try { state = computeState(player.profession, [...events, data]); }
+  catch (e) { if (e instanceof GameError || e.message === 'bad_number') fail(400, e.message); throw e; }
+  q('INSERT INTO events(player_id,data,game_seconds,author_id,created) VALUES(?,?,?,?,?)')
+    .run(player.id, JSON.stringify(data), gameSeconds(g), user.id, now());
+  if (state.won) finishGame(g, player.user_id, state.won);
+}
+
+function finishGame(g, winnerId, winType) {
+  q(`UPDATE games SET status='finished', active_seconds=?, resumed_at=NULL, winner_id=?, win_type=?, finished=? WHERE id=?`)
+    .run(gameSeconds(g), winnerId, winType, now(), g.id);
+}
+
+// Povolené typy a pole událostí od klienta (nic jiného se neuloží).
+const EVENT_FIELDS = {
+  payday: [], baby: [], downsized: [], charity: [], doodad: ['amount', 'note'], cash: ['amount', 'note'],
+  buy: ['kind', 'name', 'qty', 'price', 'cost', 'down', 'cashflow'], sell: ['assetId', 'qty', 'price'],
+  split: ['name', 'ratio'], loan: ['amount'], repay: ['debt', 'amount'], exit: [],
+  fast_buy: ['name', 'down', 'cashflow'], dream: ['cost'], audit: [], lawsuit: [], divorce: [],
+};
+const cleanEvent = (body) => {
+  const fields = EVENT_FIELDS[body.type] || fail(400, 'bad_type');
+  const e = { type: body.type };
+  for (const f of fields) if (body[f] !== undefined && body[f] !== '') e[f] = typeof body[f] === 'string' ? str(body[f], 80) : body[f];
+  return e;
+};
+
+// ---------- API ----------
+const routes = [];
+const route = (method, pattern, auth, fn) =>
+  routes.push({ method, re: new RegExp(`^${pattern.replace(/:(\w+)/g, '(?<$1>\\d+)')}$`), auth, fn });
+
+route('POST', '/api/register', false, ({ body, res }) => {
+  const email = str(body.email, 120).toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, 'bad_email');
+  if (String(body.password || '').length < 8) fail(400, 'short_password');
+  if (!str(body.first_name) || !str(body.last_name)) fail(400, 'name_required');
+  if (q('SELECT 1 FROM users WHERE email=?').get(email)) fail(409, 'email_taken');
+  const { lastInsertRowid } = q(`INSERT INTO users(email,pass,first_name,last_name,nickname,avatar,experience,dream,about,lang,created)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(email, hashPass(String(body.password)), str(body.first_name, 60), str(body.last_name, 60),
+    str(body.nickname, 40), str(body.avatar, 8) || '🙂', str(body.experience, 20) || 'beginner', str(body.dream, 80),
+    str(body.about, 500), body.lang === 'en' ? 'en' : 'cs', now());
+  return login(Number(lastInsertRowid), res);
+});
+
+function login(userId, res) {
+  const token = crypto.randomBytes(32).toString('hex');
+  q('INSERT INTO sessions VALUES(?,?,?)').run(token, userId, now());
+  res.setHeader('Set-Cookie', cookie(token, 60 * 60 * 24 * 365));
+  return publicUser(q('SELECT * FROM users WHERE id=?').get(userId));
+}
+
+// ponytail: bez omezení počtu pokusů o přihlášení; přidat rate limit, pokud bude server veřejně známý.
+route('POST', '/api/login', false, ({ body, res }) => {
+  const u = q('SELECT * FROM users WHERE email=?').get(str(body.email, 120).toLowerCase());
+  if (!u || !checkPass(String(body.password || ''), u.pass)) fail(401, 'bad_login');
+  return login(u.id, res);
+});
+
+route('POST', '/api/logout', true, ({ req, res }) => {
+  q('DELETE FROM sessions WHERE token=?').run(req.sid);
+  res.setHeader('Set-Cookie', cookie('', 0));
+  return { ok: true };
+});
+
+route('GET', '/api/me', true, ({ user }) => ({
+  ...publicUser(user),
+  stats: statsFor('id IN (SELECT game_id FROM players WHERE user_id=?)', [user.id]).players.find((p) => p.userId === user.id) || null,
+}));
+
+route('PUT', '/api/me', true, ({ user, body }) => {
+  const v = { ...user };
+  for (const f of PROFILE_FIELDS) if (body[f] !== undefined) v[f] = str(body[f], f === 'about' ? 500 : 80);
+  if (!v.first_name || !v.last_name) fail(400, 'name_required');
+  v.lang = v.lang === 'en' ? 'en' : 'cs';
+  q(`UPDATE users SET ${PROFILE_FIELDS.map((f) => `${f}=?`).join(',')} WHERE id=?`).run(...PROFILE_FIELDS.map((f) => v[f]), user.id);
+  if (body.password) {
+    if (String(body.password).length < 8) fail(400, 'short_password');
+    q('UPDATE users SET pass=? WHERE id=?').run(hashPass(String(body.password)), user.id);
+  }
+  return publicUser(q('SELECT * FROM users WHERE id=?').get(user.id));
+});
+
+route('GET', '/api/professions', false, () => PROFESSIONS);
+
+route('GET', '/api/rooms', true, ({ user }) =>
+  q('SELECT r.id, r.name, r.code FROM rooms r JOIN members m ON m.room_id=r.id WHERE m.user_id=? ORDER BY r.name').all(user.id));
+
+route('POST', '/api/rooms', true, ({ user, body }) => {
+  const name = str(body.name, 60) || fail(400, 'name_required');
+  let code;
+  do code = crypto.randomBytes(3).toString('hex').toUpperCase(); while (q('SELECT 1 FROM rooms WHERE code=?').get(code));
+  const { lastInsertRowid: id } = q('INSERT INTO rooms(name,code,owner_id,created) VALUES(?,?,?,?)').run(name, code, user.id, now());
+  q('INSERT INTO members VALUES(?,?)').run(id, user.id);
+  return { id: Number(id), name, code };
+});
+
+route('POST', '/api/rooms/join', true, ({ user, body }) => {
+  const r = q('SELECT * FROM rooms WHERE code=?').get(str(body.code, 10).toUpperCase()) || fail(404, 'bad_code');
+  q('INSERT OR IGNORE INTO members VALUES(?,?)').run(r.id, user.id);
+  notify(r.id);
+  return { id: r.id };
+});
+
+route('GET', '/api/rooms/:id', true, ({ user, params }) => {
+  const r = q('SELECT * FROM rooms WHERE id=?').get(params.id) || fail(404, 'not_found');
+  requireMember(r.id, user);
+  const members = q('SELECT u.* FROM users u JOIN members m ON m.user_id=u.id WHERE m.room_id=? ORDER BY u.first_name').all(r.id)
+    .map((u) => ({ id: u.id, name: displayName(u), avatar: u.avatar, experience: u.experience }));
+  const games = q('SELECT * FROM games WHERE room_id=? ORDER BY id DESC').all(r.id).map((g) => ({
+    id: g.id, name: g.name, status: g.status, seconds: gameSeconds(g), winnerId: g.winner_id, created: g.created,
+    players: q('SELECT p.user_id FROM players p WHERE game_id=?').all(g.id).map((p) => p.user_id), bankerId: g.banker_id,
+  }));
+  return { id: r.id, name: r.name, code: r.code, members, games, stats: statsFor('room_id=?', [r.id]) };
+});
+
+route('POST', '/api/rooms/:id/games', true, ({ user, params, body }) => {
+  const roomId = Number(params.id);
+  requireMember(roomId, user);
+  const bankerId = Number(body.bankerId);
+  if (!isMember(roomId, bankerId)) fail(400, 'bad_banker');
+  const list = Array.isArray(body.players) ? body.players : [];
+  if (!list.length) fail(400, 'no_players');
+  const ids = list.map((p) => Number(p.userId));
+  if (new Set(ids).size !== ids.length || !ids.every((id) => isMember(roomId, id))) fail(400, 'bad_players');
+  const taken = [];
+  db.exec('BEGIN');
+  try {
+    const { lastInsertRowid: gid } = q(`INSERT INTO games(room_id,name,banker_id,status,resumed_at,created) VALUES(?,?,?,'running',?,?)`)
+      .run(roomId, str(body.name, 60), bankerId, now(), now());
+    for (const p of list) {
+      let prof = profession(p.profession) ? p.profession : null;
+      if (!prof) { // náhodné povolání, pokud možno bez opakování
+        const free = PROFESSIONS.filter((x) => !taken.includes(x.id));
+        prof = (free.length ? free : PROFESSIONS)[crypto.randomInt(free.length || PROFESSIONS.length)].id;
+      }
+      taken.push(prof);
+      const dream = str(p.dream, 80) || q('SELECT dream FROM users WHERE id=?').get(Number(p.userId))?.dream || '';
+      q('INSERT INTO players(game_id,user_id,profession,dream) VALUES(?,?,?,?)').run(gid, Number(p.userId), prof, dream);
+    }
+    db.exec('COMMIT');
+    notify(roomId);
+    return { id: Number(gid) };
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+});
+
+route('GET', '/api/games/:id', true, ({ user, params }) => gameView(Number(params.id), user));
+
+const loadGame = (id, user) => {
+  const g = q('SELECT * FROM games WHERE id=?').get(id) || fail(404, 'not_found');
+  requireMember(g.room_id, user);
+  return g;
+};
+const loadPlayer = (g, playerId, user) => {
+  const p = q('SELECT * FROM players WHERE id=? AND game_id=?').get(playerId, g.id) || fail(404, 'no_player');
+  if (p.user_id !== user.id && g.banker_id !== user.id) fail(403, 'not_yours');
+  return p;
+};
+
+route('POST', '/api/games/:id/events', true, ({ user, params, body }) => {
+  const g = loadGame(Number(params.id), user);
+  const p = loadPlayer(g, Number(body.playerId), user);
+  addEvent(g, p, cleanEvent(body), user);
+  notify(g.room_id);
+  return gameView(g.id, user);
+});
+
+route('POST', '/api/games/:id/undo', true, ({ user, params, body }) => {
+  const g = loadGame(Number(params.id), user);
+  const p = loadPlayer(g, Number(body.playerId), user);
+  if (g.status === 'finished' && g.banker_id !== user.id) fail(409, 'finished');
+  const last = q('SELECT id FROM events WHERE player_id=? ORDER BY id DESC LIMIT 1').get(p.id) || fail(400, 'nothing_to_undo');
+  q('DELETE FROM events WHERE id=?').run(last.id);
+  if (g.status === 'finished' && g.winner_id === p.user_id) // vrácená výhra: hra pokračuje (pozastavená)
+    q(`UPDATE games SET status='paused', winner_id=NULL, win_type=NULL, finished=NULL WHERE id=?`).run(g.id);
+  notify(g.room_id);
+  return gameView(g.id, user);
+});
+
+route('POST', '/api/games/:id/players/:pid', true, ({ user, params, body }) => {
+  // změna povolání/snu jen před první událostí
+  const g = loadGame(Number(params.id), user);
+  const p = loadPlayer(g, Number(params.pid), user);
+  if (playerEvents(p.id).length) fail(409, 'already_started');
+  if (body.profession && !profession(body.profession)) fail(400, 'no_profession');
+  q('UPDATE players SET profession=COALESCE(?,profession), dream=COALESCE(?,dream) WHERE id=?')
+    .run(body.profession || null, body.dream != null ? str(body.dream, 80) : null, p.id);
+  notify(g.room_id);
+  return gameView(g.id, user);
+});
+
+route('POST', '/api/games/:id/status', true, ({ user, params, body }) => {
+  const g = loadGame(Number(params.id), user);
+  if (g.banker_id !== user.id) fail(403, 'banker_only');
+  if (g.status === 'finished') fail(409, 'finished');
+  if (body.action === 'pause' && g.status === 'running')
+    q(`UPDATE games SET status='paused', active_seconds=?, resumed_at=NULL WHERE id=?`).run(gameSeconds(g), g.id);
+  else if (body.action === 'resume' && g.status === 'paused')
+    q(`UPDATE games SET status='running', resumed_at=? WHERE id=?`).run(now(), g.id);
+  else if (body.action === 'finish') {
+    const winner = body.winnerId ? Number(body.winnerId) : null;
+    if (winner && !q('SELECT 1 FROM players WHERE game_id=? AND user_id=?').get(g.id, winner)) fail(400, 'bad_winner');
+    finishGame(g, winner, winner ? 'manual' : null);
+  } else fail(400, 'bad_action');
+  notify(g.room_id);
+  return gameView(g.id, user);
+});
+
+route('GET', '/api/rooms/:id/stream', true, ({ user, params, req, res }) => {
+  const roomId = Number(params.id);
+  requireMember(roomId, user);
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.write(': ok\n\n');
+  if (!streams.has(roomId)) streams.set(roomId, new Set());
+  streams.get(roomId).add(res);
+  const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+  req.on('close', () => { clearInterval(ping); streams.get(roomId).delete(res); });
+  return undefined; // odpověď zůstává otevřená
+});
+
+// ---------- HTTP ----------
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+function serveStatic(req, res) {
+  let file = path.join(PUBLIC, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html');
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  fs.createReadStream(file).pipe(res);
+}
+
+const readBody = (req) => new Promise((resolve, reject) => {
+  let data = '';
+  req.on('data', (c) => { data += c; if (data.length > 100_000) { reject(new HttpError(413, 'too_large')); req.destroy(); } });
+  req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new HttpError(400, 'bad_json')); } });
+});
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (!url.pathname.startsWith('/api/')) return serveStatic(req, res);
+  try {
+    let match, r;
+    for (r of routes) if (r.method === req.method && (match = r.re.exec(url.pathname))) break; else match = null;
+    if (!match) fail(404, 'not_found');
+    const sid = /(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
+    req.sid = sid;
+    const user = sid && q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(sid);
+    if (r.auth && !user) fail(401, 'login_required');
+    const body = req.method === 'GET' ? {} : await readBody(req);
+    const out = r.fn({ req, res, user, body, params: match.groups || {} });
+    if (out !== undefined) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out)); }
+  } catch (e) {
+    const status = e instanceof HttpError ? e.status : 500;
+    if (status === 500) console.error(e);
+    if (!res.headersSent) res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: status === 500 ? 'server_error' : e.message }));
+  }
+});
+
+server.listen(PORT, () => console.log(`Cashflow běží na http://localhost:${PORT}`));

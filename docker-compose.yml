@@ -1,0 +1,11 @@
+services:
+  cashflow:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Za HTTPS (doporučeno) nastav na "1"
+      COOKIE_SECURE: "0"
+    volumes:
+      - ./data:/data
