@@ -164,7 +164,21 @@ th { color: var(--muted); font-weight: 400; font-size: .8rem; }
 .tile:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
 @media (hover: hover) { .tile:not(:disabled):hover { filter: brightness(1.06); } }
 
-.statement { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 22px; }
+.statement { display: grid; gap: 0 26px; }
+@media (min-width: 560px) { .statement { grid-template-columns: 1fr 1fr; } }
+.fin .bar.big { margin-bottom: 4px; }
+.line .e { font-style: normal; display: inline-block; width: 1.7em; }
+
+/* hra: karta vlevo, výkaz vpravo na širokém displeji */
+main.wide { max-width: 1500px; }
+.split { display: grid; gap: 18px; align-items: start; }
+@media (min-width: 1000px) {
+  .split { grid-template-columns: 1fr 1fr; }
+  .split > .fin { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+  .split .hero { grid-template-columns: 240px 1fr; align-items: center; }
+  .split .hero .kpis { grid-template-columns: 1fr; }
+  .split .tiles { grid-template-columns: repeat(5, 1fr); }
+}
 .line { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 2px solid var(--line); font-size: .95rem; font-variant-numeric: tabular-nums; }
 .line.sum { font-weight: 700; border-bottom-color: var(--ink); }
 .history { padding-left: 0; list-style: none; font-size: .92rem; max-height: 320px; overflow-y: auto; }

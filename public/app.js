@@ -305,7 +305,7 @@ async function renderGame(id) {
   const winner = g.players.find((p) => p.userId === g.winnerId);
   const openDetails = [...app.querySelectorAll('details[data-key][open]')].map((d) => d.dataset.key);
 
-  app.innerHTML = `${header(g.name || `#${g.id}`, `#/room/${g.roomId}`)}<main>
+  app.innerHTML = `${header(g.name || `#${g.id}`, `#/room/${g.roomId}`)}<main class="wide">
   <section class="game-bar">
     <span class="badge ${g.status}">${t(g.status)}</span>
     <span>⏱ <b id="clock">${mins(g.seconds)}</b></span>
@@ -356,7 +356,7 @@ function ring(progress, center) {
     <div class="ring-c">${center}</div></div>`;
 }
 
-const row = (label, value, cls = '') => `<div class="line ${cls}"><span>${esc(label)}</span><b>${typeof value === 'number' ? money(value) : esc(value)}</b></div>`;
+const row = (label, value, cls = '', e = '') => `<div class="line ${cls}"><span>${e ? `<i class="e" aria-hidden="true">${e}</i>` : ''}${esc(label)}</span><b>${typeof value === 'number' ? money(value) : esc(value)}</b></div>`;
 
 function playerCard(p, g) {
   const s = p.state;
@@ -365,7 +365,7 @@ function playerCard(p, g) {
   const rat = s.phase === 'rat';
   const pct = rat ? s.progress : Math.min(1, (s.fastIncome - s.cfDayIncome) / 50000);
   const paydayTile = g.isBanker ? tile('payday', '💰', rat ? t('payday') : t('cfDay'), 'gold') : '';
-  return `<section class="sheet player">
+  return `<div class="split"><section class="sheet player">
     <div class="player-head"><span class="big-avatar">${esc(p.avatar)}</span><div><h2>${esc(p.name)}${p.userId === me.id ? ` (${t('you')})` : ''}</h2>
       <span class="muted">${esc(profName(p.profession))}${p.dream ? ` · ⭐ ${esc(p.dream)}` : ''}</span></div>
       <span class="phase ${rat ? 'rat' : 'fast'}">${rat ? t('ratRace') : t('fastTrack')}</span></div>
@@ -387,20 +387,25 @@ function playerCard(p, g) {
     </div>
     ${!g.isBanker ? `<p class="muted small">${t('paydayBanker')}</p>` : ''}
     ${p.events.length && (!done || g.isBanker) ? `<button data-act="undo" class="ghost wide">↩ ${t('undo')}</button>` : ''}
-    <details data-key="statement" class="statement-wrap"><summary>${t('statement')}</summary><div class="statement">
-      <div><h3 class="bar"><span class="n">1</span>${t('income')}</h3>${row(t('salary'), s.salary)}${s.assets.map((a) => row(a.name, a.cashflow)).join('')}${row(t('passive'), s.passive, 'sum')}${row(t('income'), s.totalIncome, 'sum')}</div>
-      <div><h3 class="bar"><span class="n">2</span>${t('expenses')}</h3>${row(t('taxes'), s.taxes)}${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.payments[k])).join('')}
-        ${row(t('other'), s.other)}${row(`${t('childExp')} (${s.children} × ${money(s.perChild)})`, s.childExp)}${row(t('bankLoan'), s.bankPay)}${row(t('expenses'), s.totalExpenses, 'sum')}</div>
-      <div><h3 class="bar"><span class="n">3</span>${t('assets')}</h3>${s.assets.map((a) => `<div class="line"><span>${esc(a.name)} <small class="muted">${assetInfo(a)}</small></span>
-        ${!done && rat ? `<button class="small" data-act="sell" data-asset="${a.id}">${t('sell')}</button>` : ''}</div>`).join('') || '<p class="muted">—</p>'}
-        ${s.fastAssets.map((a) => row(a.name, a.cashflow)).join('')}</div>
-      <div><h3 class="bar"><span class="n">4</span>${t('liabilities')}</h3>${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.debts[k])).join('')}${row(t('bankLoan'), s.bankLoan)}
-        ${s.assets.filter((a) => a.mortgage).map((a) => row(`${t('mortgageLeft')}: ${a.name}`, a.mortgage)).join('')}</div>
-    </div></details>
     <details data-key="history"><summary>${t('history')} (${p.events.length})</summary><ol class="history">
       ${p.events.slice().reverse().map((e) => `<li><span class="muted">${mins(e.gameSeconds)}</span> ${esc(eventLabel(e))}</li>`).join('')}</ol></details>
-  </section>`;
+  </section>
+  <section class="sheet fin">
+    <h2 class="bar big">📒 ${t('statement')}</h2><div class="statement">
+      <div><h3 class="bar"><span class="n">1</span>${t('income')}</h3>${row(t('salary'), s.salary, '', '💼')}${s.assets.map((a) => row(a.name, a.cashflow, '', assetEmoji(a))).join('')}${row(t('passive'), s.passive, 'sum', '🌱')}${row(t('income'), s.totalIncome, 'sum', '💵')}</div>
+      <div><h3 class="bar"><span class="n">2</span>${t('expenses')}</h3>${row(t('taxes'), s.taxes, '', '🧾')}${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.payments[k], '', DEBT_EMOJI[k])).join('')}
+        ${row(t('other'), s.other, '', '🛒')}${row(`${t('childExp')} (${s.children} × ${money(s.perChild)})`, s.childExp, '', '👶')}${row(t('bankLoan'), s.bankPay, '', '🏦')}${row(t('expenses'), s.totalExpenses, 'sum', '📤')}</div>
+      <div><h3 class="bar"><span class="n">3</span>${t('assets')}</h3>${s.assets.map((a) => `<div class="line"><span><i class="e" aria-hidden="true">${assetEmoji(a)}</i>${esc(a.name)} <small class="muted">${assetInfo(a)}</small></span>
+        ${!done && rat ? `<button class="small" data-act="sell" data-asset="${a.id}">${t('sell')}</button>` : ''}</div>`).join('') || '<p class="muted">—</p>'}
+        ${s.fastAssets.map((a) => row(a.name, a.cashflow, '', '🚀')).join('')}</div>
+      <div><h3 class="bar"><span class="n">4</span>${t('liabilities')}</h3>${['mortgage', 'school', 'car', 'card'].map((k) => row(t(k), s.debts[k], '', DEBT_EMOJI[k])).join('')}${row(t('bankLoan'), s.bankLoan, '', '🏦')}
+        ${s.assets.filter((a) => a.mortgage).map((a) => row(`${t('mortgageLeft')}: ${a.name}`, a.mortgage, '', assetEmoji(a))).join('')}</div>
+    </div>
+  </section></div>`;
 }
+
+const assetEmoji = (a) => a.kind === 'stock' ? '📈' : a.kind === 'business' ? '🏪' : a.units > 4 ? '🏢' : '🏠';
+const DEBT_EMOJI = { mortgage: '🏠', school: '🎓', car: '🚗', card: '💳' };
 
 function assetInfo(a) {
   if (a.kind === 'stock') return `${a.qty} × ${money(a.price)}`;
