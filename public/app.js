@@ -5,7 +5,7 @@ const T = {
   cs: {
     appName: 'Cashflow parťák', login: 'Přihlásit', register: 'Registrovat', logout: 'Odhlásit', email: 'E-mail', password: 'Heslo',
     noAccount: 'Nemáš účet? Zaregistruj se', haveAccount: 'Máš účet? Přihlas se', firstName: 'Jméno', lastName: 'Příjmení',
-    nickname: 'Přezdívka (zobrazí se u stolu)', avatar: 'Avatar', experience: 'Zkušenost s Cashflow', dream: 'Oblíbený sen', about: 'O mně',
+    nickname: 'Přezdívka (zobrazí se u stolu)', avatar: 'Avatar (když nemáš fotku)', photo: 'Profilová fotka', photoUpload: '📷 Vyfotit nebo vybrat z galerie', photoRemove: 'Odebrat fotku', photoSaved: 'Fotka uložena.', experience: 'Zkušenost s Cashflow', dream: 'Oblíbený sen', about: 'O mně',
     lang: 'Jazyk', newPassword: 'Nové heslo (nepovinné)', save: 'Uložit', saved: 'Uloženo', profile: 'Profil', rooms: 'Moje místnosti',
     beginner: 'Začátečník', intermediate: 'Pokročilý', expert: 'Expert', createRoom: 'Založit místnost', roomName: 'Název místnosti',
     joinRoom: 'Připojit se kódem', code: 'Kód', join: 'Připojit', back: '← Zpět', members: 'Členové', invite: 'Pozvi ostatní kódem',
@@ -46,7 +46,7 @@ const T = {
   en: {
     appName: 'Cashflow buddy', login: 'Log in', register: 'Sign up', logout: 'Log out', email: 'Email', password: 'Password',
     noAccount: 'No account? Sign up', haveAccount: 'Have an account? Log in', firstName: 'First name', lastName: 'Last name',
-    nickname: 'Nickname (shown at the table)', avatar: 'Avatar', experience: 'Cashflow experience', dream: 'Favourite dream', about: 'About me',
+    nickname: 'Nickname (shown at the table)', avatar: 'Avatar (if no photo)', photo: 'Profile photo', photoUpload: '📷 Take or choose a photo', photoRemove: 'Remove photo', photoSaved: 'Photo saved.', experience: 'Cashflow experience', dream: 'Favourite dream', about: 'About me',
     lang: 'Language', newPassword: 'New password (optional)', save: 'Save', saved: 'Saved', profile: 'Profile', rooms: 'My rooms',
     beginner: 'Beginner', intermediate: 'Intermediate', expert: 'Expert', createRoom: 'Create room', roomName: 'Room name',
     joinRoom: 'Join with code', code: 'Code', join: 'Join', back: '← Back', members: 'Members', invite: 'Invite others with the code',
@@ -143,10 +143,13 @@ async function router() {
 }
 window.addEventListener('hashchange', router);
 
+// fotka hráče, nebo jeho emoji, když fotku nemá
+const av = (x) => (x?.photo ? `<img class="av" src="${esc(x.photo)}" alt="">` : esc(x?.avatar || '🙂'));
+
 const header = (title, backHref) => `
   <header>${backHref ? `<a href="${backHref}" class="back">${t('back')}</a>` : '<span class="logo" aria-hidden="true">$</span>'}
   <h1>${esc(title)}</h1>
-  <a href="#/profile" class="avatar" title="${t('profile')}">${esc(me?.avatar || '🙂')}</a></header>`;
+  <a href="#/profile" class="avatar" title="${t('profile')}">${av(me)}</a></header>`;
 
 // ---------- přihlášení / registrace ----------
 function renderAuth(isRegister) {
@@ -205,6 +208,10 @@ async function renderProfile() {
   const opt = (v, cur, label) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
   app.innerHTML = `${header(t('profile'), '#/')}<main class="narrow">
   <form id="profile" class="sheet"><h2 class="bar">${t('profile')}</h2>
+    <div class="photo-pick"><span class="big-avatar">${av(me)}</span><div>
+      <b>${t('photo')}</b>
+      <label class="button small">${t('photoUpload')}<input type="file" accept="image/*" hidden id="photofile"></label>
+      ${me.photo ? `<button type="button" class="small ghost" id="photoremove">${t('photoRemove')}</button>` : ''}</div></div>
     <label>${t('avatar')}<div class="avatars">${AVATARS.map((a) => `<label><input type="radio" name="avatar" value="${a}" ${a === me.avatar ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div></label>
     <label>${t('firstName')}<input name="first_name" value="${esc(me.first_name)}" required></label>
     <label>${t('lastName')}<input name="last_name" value="${esc(me.last_name)}" required></label>
@@ -229,6 +236,13 @@ async function renderProfile() {
     ev.preventDefault();
     try { me = await api('PUT', '/api/me', form(ev.target)); lang = localStorage.lang = me.lang; toast(t('saved')); router(); } catch (e) { showError(e); }
   };
+  const pf = document.getElementById('photofile');
+  pf.onchange = async () => {
+    if (!pf.files[0]) return;
+    try { me = await api('PUT', '/api/me/photo', { image: await squarePhoto(pf.files[0]) }); toast(t('photoSaved')); renderProfile(); } catch (e) { showError(e); }
+  };
+  const pr = document.getElementById('photoremove');
+  if (pr) pr.onclick = async () => { try { me = await api('PUT', '/api/me/photo', { image: null }); renderProfile(); } catch (e) { showError(e); } };
   document.getElementById('logout').onclick = async () => { await api('POST', '/api/logout'); me = null; location.hash = '#/login'; router(); };
 }
 
@@ -243,7 +257,7 @@ async function renderRoom(id) {
   <section class="sheet">
     <h2 class="bar">${t('invite')}</h2>
     <div class="row"><span class="code">${esc(r.code)}</span><button id="copy" class="ghost">${t('copyLink')}</button></div>
-    <h3>${t('members')}</h3><div class="chips">${r.members.map((m) => `<span class="chip">${esc(m.avatar)} ${esc(m.name)}</span>`).join('')}</div>
+    <h3>${t('members')}</h3><div class="chips">${r.members.map((m) => `<span class="chip">${av(m)} ${esc(m.name)}</span>`).join('')}</div>
   </section>
   <section class="sheet">
     <h2 class="bar">${t('games')}</h2>
@@ -254,7 +268,7 @@ async function renderRoom(id) {
         <label>${t('gameName')}<input name="name"></label>
         <label>${t('banker')}<select name="bankerId">${r.members.map((m) => `<option value="${m.id}" ${m.id === me.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
         <fieldset><legend>${t('players')}</legend>
-          ${r.members.map((m) => `<div class="player-pick"><label><input type="checkbox" name="p_${m.id}" checked> ${esc(m.avatar)} ${esc(m.name)}</label>
+          ${r.members.map((m) => `<div class="player-pick"><label><input type="checkbox" name="p_${m.id}" checked> ${av(m)} ${esc(m.name)}</label>
             <select name="prof_${m.id}" aria-label="${t('profession')}"><option value="">${t('random')}</option>${PROFESSIONS.map((p) => `<option value="${p.id}">${esc(p[lang])}</option>`).join('')}</select></div>`).join('')}
         </fieldset>
         <button>${t('start')}</button>
@@ -315,12 +329,12 @@ async function renderGame(id) {
       <button data-status="finish" class="ghost small">${t('finish')}</button>` : ''}
   </section>
   ${winner ? `<section class="win">🏆 ${esc(winner.name)} ${g.winType === 'dream' ? t('wonDream') : g.winType === 'cashflow' ? t('wonCashflow') : t('won')}</section>` : ''}
-  ${g.isBanker ? `<p class="muted">${t('youAreBanker')}</p><div class="tabs" role="tablist">${full.map((p) => `<button role="tab" aria-selected="${p.id === selectedPlayer}" data-pick="${p.id}" class="${p.id === selectedPlayer ? 'active' : 'ghost'}">${esc(p.avatar)} ${esc(p.name)}</button>`).join('')}</div>` : ''}
+  ${g.isBanker ? `<p class="muted">${t('youAreBanker')}</p><div class="tabs" role="tablist">${full.map((p) => `<button role="tab" aria-selected="${p.id === selectedPlayer}" data-pick="${p.id}" class="${p.id === selectedPlayer ? 'active' : 'ghost'}">${av(p)} ${esc(p.name)}</button>`).join('')}</div>` : ''}
   ${current ? playerCard(current, g) : ''}
   <section class="sheet">
     <h2 class="bar">${g.isBanker ? t('players') : t('others')}</h2>
     ${g.players.filter((p) => g.isBanker || p.id !== mine?.id).map((p) => `<div class="other">
-      <span>${esc(p.avatar)} <b>${esc(p.name)}</b> <span class="muted">${esc(profName(p.profession))}</span></span>
+      <span>${av(p)} <b>${esc(p.name)}</b> <span class="muted">${esc(profName(p.profession))}</span></span>
       <span class="pct">${p.phase === 'fast' ? '🚀' : `${Math.round(p.progress * 100)} %`}</span>
       ${track(p.phase === 'fast' ? 1 : p.progress)}</div>`).join('')}
   </section></main>
@@ -366,7 +380,7 @@ function playerCard(p, g) {
   const pct = rat ? s.progress : Math.min(1, (s.fastIncome - s.cfDayIncome) / 50000);
   const paydayTile = g.isBanker ? tile('payday', '💰', rat ? t('payday') : t('cfDay'), 'gold') : '';
   return `<div class="split"><section class="sheet player">
-    <div class="player-head"><span class="big-avatar">${esc(p.avatar)}</span><div><h2>${esc(p.name)}${p.userId === me.id ? ` (${t('you')})` : ''}</h2>
+    <div class="player-head"><span class="big-avatar">${av(p)}</span><div><h2>${esc(p.name)}${p.userId === me.id ? ` (${t('you')})` : ''}</h2>
       <span class="muted">${esc(profName(p.profession))}${p.dream ? ` · ⭐ ${esc(p.dream)}` : ''}</span></div>
       <span class="phase ${rat ? 'rat' : 'fast'}">${rat ? t('ratRace') : t('fastTrack')}</span></div>
     <div class="hero">
@@ -452,6 +466,22 @@ async function send(g, p, data) {
 }
 
 // Fotka se zmenší v prohlížeči (max 1600 px), aby šla rychle na server.
+// profilovka: čtverec ze středu fotky, 320 px, JPEG
+function squarePhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), c = document.createElement('canvas');
+      c.width = c.height = 320;
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 320, 320);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => reject(new Error('bad_image'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 function shrinkImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -479,7 +509,7 @@ function buyDialog(g, p) {
       <div class="grid2">${field('cost', t('cost'))}${field('down', t('down'))}</div>
       <div class="grid2">${field('mortgage', t('mortgage'))}${field('units', t('units'))}</div>
       ${others.length ? `<label class="check"><input type="checkbox" name="joint"> ${t('joint')}</label>
-      <div class="joint" hidden>${[p, ...others].map((x) => `<label class="share-row"><span>${esc(x.avatar)} ${esc(x.name)}</span><input name="pct_${x.id}" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="0" aria-label="${t('percent')}"><span>%</span></label>`).join('')}</div>` : ''}
+      <div class="joint" hidden>${[p, ...others].map((x) => `<label class="share-row"><span>${av(x)} ${esc(x.name)}</span><input name="pct_${x.id}" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="0" aria-label="${t('percent')}"><span>%</span></label>`).join('')}</div>` : ''}
     </div>
     <div class="property-cf" hidden>${field('cashflow', t('monthlyCf'), 'number', 'value="0"')}</div>`,
   async (v) => {

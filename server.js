@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, player_id INTEGER NOT 
 `);
 
 try { db.exec('ALTER TABLE members ADD COLUMN archived INTEGER DEFAULT 0'); } catch { /* sloupec už existuje */ }
+try { db.exec('ALTER TABLE users ADD COLUMN photo BLOB'); db.exec('ALTER TABLE users ADD COLUMN photo_v INTEGER'); } catch { /* sloupce už existují */ }
 
 const q = (sql) => db.prepare(sql);
 const now = () => Date.now();
@@ -55,7 +56,9 @@ const fail = (status, code) => { throw new HttpError(status, code); };
 const str = (v, max = 200) => (v == null ? '' : String(v).trim().slice(0, max));
 const displayName = (u) => u.nickname || `${u.first_name} ${u.last_name}`;
 const PROFILE_FIELDS = ['first_name', 'last_name', 'nickname', 'avatar', 'experience', 'dream', 'about', 'lang'];
-const publicUser = (u) => ({ id: u.id, email: u.email, ...Object.fromEntries(PROFILE_FIELDS.map((f) => [f, u[f]])), name: displayName(u) });
+// profilová fotka: URL s verzí, aby se po změně nenačítala stará z mezipaměti
+const photoUrl = (u) => (u.photo_v ? `/api/photo/${u.id}?v=${u.photo_v}` : null);
+const publicUser = (u) => ({ id: u.id, email: u.email, ...Object.fromEntries(PROFILE_FIELDS.map((f) => [f, u[f]])), name: displayName(u), photo: photoUrl(u) });
 
 const isMember = (roomId, userId) => !!q('SELECT 1 FROM members WHERE room_id=? AND user_id=?').get(roomId, userId);
 const requireMember = (roomId, user) => { if (!isMember(roomId, user.id)) fail(403, 'not_member'); };
@@ -100,12 +103,12 @@ function gameView(gameId, user) {
   requireMember(g.room_id, user);
   const isBanker = g.banker_id === user.id;
   const banker = q('SELECT * FROM users WHERE id=?').get(g.banker_id);
-  const players = q('SELECT p.*, u.nickname, u.first_name, u.last_name, u.avatar FROM players p JOIN users u ON u.id=p.user_id WHERE game_id=? ORDER BY p.id').all(g.id)
+  const players = q('SELECT p.*, u.nickname, u.first_name, u.last_name, u.avatar, u.photo_v FROM players p JOIN users u ON u.id=p.user_id WHERE game_id=? ORDER BY p.id').all(g.id)
     .map((p) => {
       const events = playerEvents(p.id);
       const state = computeState(p.profession, events.map((e) => JSON.parse(e.data)));
       const base = {
-        id: p.id, userId: p.user_id, name: displayName(p), avatar: p.avatar, profession: p.profession,
+        id: p.id, userId: p.user_id, name: displayName(p), avatar: p.avatar, photo: photoUrl({ id: p.user_id, photo_v: p.photo_v }), profession: p.profession,
         dream: p.dream, phase: state.phase, progress: state.progress, won: state.won,
       };
       if (!isBanker && p.user_id !== user.id) return base; // spoluhráč: jen jméno, povolání, postup
@@ -202,6 +205,27 @@ route('GET', '/api/me', true, ({ user }) => ({
   stats: statsFor('id IN (SELECT game_id FROM players WHERE user_id=?)', [user.id]).players.find((p) => p.userId === user.id) || null,
 }));
 
+route('PUT', '/api/me/photo', true, ({ user, body }) => {
+  if (body.image == null) { q('UPDATE users SET photo=NULL, photo_v=NULL WHERE id=?').run(user.id); }
+  else {
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image)) || fail(400, 'bad_image');
+    const buf = Buffer.from(m[1], 'base64');
+    if (buf.length > 300_000 || buf[0] !== 0xff || buf[1] !== 0xd8) fail(400, 'bad_image');
+    q('UPDATE users SET photo=?, photo_v=? WHERE id=?').run(buf, now(), user.id);
+  }
+  return publicUser(q('SELECT * FROM users WHERE id=?').get(user.id));
+});
+
+// fotku vidí jen hráči, kteří s tebou sdílí místnost
+route('GET', '/api/photo/:id', true, ({ user, params, res }) => {
+  const id = Number(params.id);
+  if (id !== user.id && !q('SELECT 1 FROM members a JOIN members b ON a.room_id=b.room_id WHERE a.user_id=? AND b.user_id=?').get(user.id, id)) fail(404, 'not_found');
+  const row = q('SELECT photo FROM users WHERE id=?').get(id);
+  if (!row?.photo) fail(404, 'not_found');
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' });
+  res.end(Buffer.from(row.photo));
+});
+
 route('PUT', '/api/me', true, ({ user, body }) => {
   const v = { ...user };
   for (const f of PROFILE_FIELDS) if (body[f] !== undefined) v[f] = str(body[f], f === 'about' ? 500 : 80);
@@ -240,7 +264,7 @@ route('GET', '/api/rooms/:id', true, ({ user, params }) => {
   const r = q('SELECT * FROM rooms WHERE id=?').get(params.id) || fail(404, 'not_found');
   requireMember(r.id, user);
   const members = q('SELECT u.* FROM users u JOIN members m ON m.user_id=u.id WHERE m.room_id=? ORDER BY u.first_name').all(r.id)
-    .map((u) => ({ id: u.id, name: displayName(u), avatar: u.avatar, experience: u.experience }));
+    .map((u) => ({ id: u.id, name: displayName(u), avatar: u.avatar, photo: photoUrl(u), experience: u.experience }));
   const games = q('SELECT * FROM games WHERE room_id=? ORDER BY id DESC').all(r.id).map((g) => ({
     id: g.id, name: g.name, status: g.status, seconds: gameSeconds(g), winnerId: g.winner_id, created: g.created,
     players: q('SELECT p.user_id FROM players p WHERE game_id=?').all(g.id).map((p) => p.user_id), bankerId: g.banker_id,
@@ -503,7 +527,7 @@ const server = http.createServer(async (req, res) => {
     req.sid = sid;
     const user = sid && q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(sid);
     if (r.auth && !user) fail(401, 'login_required');
-    const body = req.method === 'GET' ? {} : await readBody(req, url.pathname === '/api/scan' ? 8_000_000 : 100_000);
+    const body = req.method === 'GET' ? {} : await readBody(req, url.pathname === '/api/scan' ? 8_000_000 : url.pathname === '/api/me/photo' ? 500_000 : 100_000);
     const out = await r.fn({ req, res, user, body, params: match.groups || {} });
     if (out !== undefined) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(out)); }
   } catch (e) {

@@ -60,8 +60,9 @@ a pak v `docker-compose.yml` nastav `COOKIE_SECURE: "1"`.
 5. Výplatu posílá hráčům jen bankéř (dlaždice Výplata u karty hráče).
 6. Společný nákup: v okně Koupit zaškrtni „Koupit společně“ a zadej procenta hráčů (součet 100 %). Záloha, hypotéka i cash flow se rozpočítají, každý vidí svůj podíl v aktivech. Prodej společné věci rozdělí peníze stejně.
 7. Bytové domy: zadej počet jednotek, při prodeji pak cenu za jednotku (např. 64 × 23 000 $).
-8. Akcie: zadává se počet, cena za kus a dividenda na akcii za měsíc (pasivní příjem = počet × dividenda).
-9. Bankrot (podle pravidel): když na výplatu nejsou peníze, hráč prodává aktiva bance za polovinu zálohy a splácí dluhy, dokud nemá kladné cash flow; půjčky během bankrotu nejdou.
-10. Rychlodráha: charita za $100 000, nákup podniku, který už někdo vlastní, s poplatkem $50 000 za mentoring.
-11. Majitel místnosti ji může smazat, každý člen si ji může archivovat do profilu.
-12. Hráč, který koupí sen nebo dosáhne cíle +50 000 $, automaticky vyhrává. Bankéř může hru pozastavit, pokračovat nebo ukončit ručně.
+8. Profilová fotka: v profilu tlačítko „Vyfotit nebo vybrat z galerie“; fotku vidí jen hráči ze společných místností.
+9. Akcie: zadává se počet, cena za kus a dividenda na akcii za měsíc (pasivní příjem = počet × dividenda).
+10. Bankrot (podle pravidel): když na výplatu nejsou peníze, hráč prodává aktiva bance za polovinu zálohy a splácí dluhy, dokud nemá kladné cash flow; půjčky během bankrotu nejdou.
+11. Rychlodráha: charita za $100 000, nákup podniku, který už někdo vlastní, s poplatkem $50 000 za mentoring.
+12. Majitel místnosti ji může smazat, každý člen si ji může archivovat do profilu.
+13. Hráč, který koupí sen nebo dosáhne cíle +50 000 $, automaticky vyhrává. Bankéř může hru pozastavit, pokračovat nebo ukončit ručně.

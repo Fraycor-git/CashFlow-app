@@ -207,5 +207,14 @@ dialog::backdrop { background: rgba(14, 8, 34, .7); }
 .overlay ul { list-style: none; padding: 0; margin: 0 0 20px; text-align: left; display: grid; gap: 10px; font-size: 1.05rem; }
 .overlay li { background: #fff; border-radius: 14px; padding: 10px 14px; }
 @keyframes pop { from { opacity: 0; transform: scale(.96); } }
+/* profilová fotka */
+img.av { width: 1.35em; height: 1.35em; border-radius: 50%; object-fit: cover; vertical-align: -.3em; }
+header .avatar img.av, .big-avatar img.av { width: 100%; height: 100%; vertical-align: top; }
+header .avatar { overflow: hidden; }
+.big-avatar { overflow: hidden; }
+.photo-pick { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+.photo-pick .big-avatar { width: 84px; height: 84px; font-size: 3rem; }
+.photo-pick > div { display: grid; gap: 8px; justify-items: start; }
+.photo-pick label.button { margin: 0; color: var(--ink); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #fff; color: var(--ink); padding: 12px 20px; border-radius: 999px; z-index: 50; max-width: 90vw; font-weight: 700; box-shadow: 0 4px 0 rgba(14, 8, 34, .5); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
