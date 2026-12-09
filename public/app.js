@@ -31,7 +31,7 @@ const T = {
     archive: 'Archivovat', unarchive: 'Obnovit z archivu', archived: 'Archiv', deleteRoom: 'Smazat místnost', deleteConfirm: 'Opravdu smazat místnost včetně všech her a statistik? Nejde to vrátit.',
     deleted: 'Místnost smazána', paydayBanker: 'Výplatu posílá bankéř.', track: 'Krysí závod',
     errors: {
-      bad_login: 'Špatný e-mail nebo heslo.', email_taken: 'Tento e-mail už je registrovaný.', short_password: 'Heslo musí mít aspoň 8 znaků.',
+      too_many: 'Příliš mnoho pokusů, zkus to za chvíli.', bad_origin: 'Neplatný původ požadavku.', bad_login: 'Špatný e-mail nebo heslo.', email_taken: 'Tento e-mail už je registrovaný.', short_password: 'Heslo musí mít aspoň 8 znaků.',
       bad_email: 'Neplatný e-mail.', name_required: 'Vyplň jméno.', bad_code: 'Místnost s tímto kódem neexistuje.', no_cash: 'Nemáš dost hotovosti. Vezmi si půjčku.', bankrupt: 'Jsi v bankrotu: nejdřív prodej aktiva bance a splať dluhy.', not_bankrupt: 'Bance se prodává jen při bankrotu.',
       max_children: 'Maximálně 3 děti.', cannot_exit: 'Pasivní příjem zatím nepřevyšuje výdaje.', loan_1000: 'Půjčky a splátky jen po 1 000 $.',
       no_debt: 'Tento dluh nemáš.', bad_qty: 'Neplatný počet.', not_rat: 'Tohle jde jen v krysím závodě.', not_fast: 'Tohle jde jen na rychlé dráze.',
@@ -72,7 +72,7 @@ const T = {
     archive: 'Archive', unarchive: 'Restore from archive', archived: 'Archive', deleteRoom: 'Delete room', deleteConfirm: 'Really delete the room with all its games and statistics? This cannot be undone.',
     deleted: 'Room deleted', paydayBanker: 'The banker sends paydays.', track: 'Rat Race',
     errors: {
-      bad_login: 'Wrong email or password.', email_taken: 'This email is already registered.', short_password: 'Password needs at least 8 characters.',
+      too_many: 'Too many attempts, try again in a bit.', bad_origin: 'Invalid request origin.', bad_login: 'Wrong email or password.', email_taken: 'This email is already registered.', short_password: 'Password needs at least 8 characters.',
       bad_email: 'Invalid email.', name_required: 'Fill in your name.', bad_code: 'No room with this code.', no_cash: 'Not enough cash. Take a loan.', bankrupt: 'You are bankrupt: sell assets to the bank and pay off debts first.', not_bankrupt: 'Selling to the bank is only for bankruptcy.',
       max_children: 'Maximum 3 children.', cannot_exit: 'Passive income does not exceed expenses yet.', loan_1000: 'Loans and repayments only in $1,000 steps.',
       no_debt: 'You do not have this debt.', bad_qty: 'Invalid quantity.', not_rat: 'Only in the Rat Race.', not_fast: 'Only on the Fast Track.',

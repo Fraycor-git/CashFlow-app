@@ -52,6 +52,14 @@ const cookie = (token, maxAge) =>
   `sid=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${SECURE_COOKIE ? '; Secure' : ''}`;
 
 // ---------- pomocníci ----------
+// Jednoduchý limit v paměti: max `n` pokusů za `ms` pro daný klíč (ponytail: po restartu se nuluje, pro hru stačí).
+const hits = new Map();
+const limit = (key, n, ms) => {
+  const t = now(), arr = (hits.get(key) || []).filter((x) => t - x < ms);
+  if (arr.length >= n) fail(429, 'too_many');
+  arr.push(t); hits.set(key, arr);
+};
+setInterval(() => { const t = now(); for (const [k, a] of hits) if (!a.some((x) => t - x < 3600_000)) hits.delete(k); }, 600_000).unref();
 class HttpError extends Error { constructor(status, code) { super(code); this.status = status; } }
 const fail = (status, code) => { throw new HttpError(status, code); };
 const str = (v, max = 200) => (v == null ? '' : String(v).trim().slice(0, max));
@@ -169,6 +177,7 @@ const route = (method, pattern, auth, fn) =>
   routes.push({ method, re: new RegExp(`^${pattern.replace(/:(\w+)/g, '(?<$1>\\d+)')}$`), auth, fn });
 
 route('POST', '/api/register', false, ({ body, res }) => {
+  limit('register', 30, 3600_000);
   const email = str(body.email, 120).toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, 'bad_email');
   if (String(body.password || '').length < 8) fail(400, 'short_password');
@@ -188,9 +197,11 @@ function login(userId, res) {
   return publicUser(q('SELECT * FROM users WHERE id=?').get(userId));
 }
 
-// ponytail: bez omezení počtu pokusů o přihlášení; přidat rate limit, pokud bude server veřejně známý.
 route('POST', '/api/login', false, ({ body, res }) => {
-  const u = q('SELECT * FROM users WHERE email=?').get(str(body.email, 120).toLowerCase());
+  const email = str(body.email, 120).toLowerCase();
+  limit(`login:${email}`, 10, 15 * 60_000); // proti hádání hesla
+  limit('login', 300, 15 * 60_000);
+  const u = q('SELECT * FROM users WHERE email=?').get(email);
   if (!u || !checkPass(String(body.password || ''), u.pass)) fail(401, 'bad_login');
   return login(u.id, res);
 });
@@ -227,7 +238,7 @@ route('GET', '/api/photo/:id', true, ({ user, params, res }) => {
   res.end(Buffer.from(row.photo));
 });
 
-route('PUT', '/api/me', true, ({ user, body }) => {
+route('PUT', '/api/me', true, ({ user, body, req }) => {
   const v = { ...user };
   for (const f of PROFILE_FIELDS) if (body[f] !== undefined) v[f] = str(body[f], f === 'about' ? 500 : 80);
   if (!v.first_name || !v.last_name) fail(400, 'name_required');
@@ -236,6 +247,7 @@ route('PUT', '/api/me', true, ({ user, body }) => {
   if (body.password) {
     if (String(body.password).length < 8) fail(400, 'short_password');
     q('UPDATE users SET pass=? WHERE id=?').run(hashPass(String(body.password)), user.id);
+    q('DELETE FROM sessions WHERE user_id=? AND token<>?').run(user.id, req.sid); // ostatní přihlášení skončí
   }
   return publicUser(q('SELECT * FROM users WHERE id=?').get(user.id));
 });
@@ -255,6 +267,7 @@ route('POST', '/api/rooms', true, ({ user, body }) => {
 });
 
 route('POST', '/api/rooms/join', true, ({ user, body }) => {
+  limit(`join:${user.id}`, 20, 15 * 60_000); // kód má jen 16 M variant
   const r = q('SELECT * FROM rooms WHERE code=?').get(str(body.code, 10).toUpperCase()) || fail(404, 'bad_code');
   q('INSERT OR IGNORE INTO members(room_id,user_id) VALUES(?,?)').run(r.id, user.id);
   notify(r.id);
@@ -450,8 +463,9 @@ Vyčti údaje z karty:
 
 route('GET', '/api/config', false, () => ({ scan: !!anthropic }));
 
-route('POST', '/api/scan', true, async ({ body }) => {
+route('POST', '/api/scan', true, async ({ body, user }) => {
   if (!anthropic) fail(501, 'scan_disabled');
+  limit(`scan:${user.id}`, 30, 3600_000); // každé čtení stojí peníze
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
   if (!m) fail(400, 'bad_image');
   let res;
@@ -508,8 +522,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 function serveStatic(req, res) {
-  let file = path.join(PUBLIC, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html');
+  let file;
+  try { file = path.join(PUBLIC, decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { file = ''; } // špatné %-kódování nesmí shodit server
+  if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html');
   res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(file).pipe(res);
 }
@@ -520,13 +535,24 @@ const readBody = (req, limit) => new Promise((resolve, reject) => {
   req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new HttpError(400, 'bad_json')); } });
 });
 
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  if (SECURE_COOKIE) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res);
   try {
     let match, r;
     for (r of routes) if (r.method === req.method && (match = r.re.exec(url.pathname))) break; else match = null;
     if (!match) fail(404, 'not_found');
+    // CSRF: změny dat jen ze stejného originu (cookie je navíc SameSite=Lax)
+    const origin = req.headers.origin;
+    if (req.method !== 'GET' && origin && origin.replace(/^https?:\/\//, '') !== req.headers.host) fail(403, 'bad_origin');
     const sid = /(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
     req.sid = sid;
     const user = sid && q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(sid);

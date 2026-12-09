@@ -18,6 +18,28 @@ Stačí Node.js 22.13 nebo novější (databáze SQLite je vestavěná v Node.js
 
 Aktualizace: nahraj nové soubory a znovu spusť `docker compose up -d --build`.
 
+## Hotový Docker obraz z GitHubu (GitHub Packages)
+
+Po každém pushi do `main` GitHub Actions sestaví obraz a zveřejní ho jako balíček `ghcr.io/fraycor-git/cashflow-app` (amd64 i arm64). Na serveru pak nemusíš nic sestavovat:
+
+```
+docker login ghcr.io -u fraycor-git     # heslo: Personal Access Token s právem read:packages (repo je privátní)
+docker pull ghcr.io/fraycor-git/cashflow-app:latest
+docker run -d --name cashflow --restart unless-stopped -p 3000:3000 -v $PWD/data:/data \
+  -e COOKIE_SECURE=1 -e ANTHROPIC_API_KEY=sk-ant-... ghcr.io/fraycor-git/cashflow-app:latest
+```
+
+V `docker-compose.yml` jde místo `build: .` použít `image: ghcr.io/fraycor-git/cashflow-app:latest` a aktualizovat příkazem `docker compose pull && docker compose up -d`. Konkrétní verzi drží tag `sha-…` nebo `v1.0.0` (po `git tag v1.0.0`). Pokud má být balíček veřejný, změň viditelnost na stránce balíčku v GitHubu (Package settings).
+
+## Zabezpečení
+
+- Hesla: scrypt s náhodnou solí, relace v `HttpOnly` cookie `SameSite=Lax` (za HTTPS i `Secure` a HSTS, nastav `COOKIE_SECURE=1`).
+- Omezení pokusů: přihlášení (10 na e-mail / 15 min), vstup do místnosti kódem, čtení karet a registrace.
+- Hlavičky: CSP, `nosniff`, zákaz vkládání do rámců; změny dat jen ze stejného originu.
+- Hráč vidí cizí výkaz jen jako souhrn, celé karty vidí jen bankéř hry; výplatu posílá jen bankéř.
+- Aplikace je doprovod ke hře: hráč si může zapsat vlastní události (např. peníze navíc), takže spoléhá na férovost u stolu a kontrolu bankéře.
+- Registrace je otevřená každému, kdo zná adresu serveru. Nechceš-li to, dej server za VPN nebo ho nech jen v domácí síti.
+
 ## Spuštění bez Dockeru
 
 ```
